@@ -1,19 +1,22 @@
 namespace gui
 
 test "settings: save_prefs writes atomically with 0600 and skips demo mode" {
-    provide { std.sys.MemFs } {
+    provide { std.sys.Host } {
+        let dir = std.sys.Fs.make_temp_dir("bt-prefs-test")?
+        defer { let _ = try std.sys.Fs.remove_dir_all(dir) }
         let s = State {}
         s.prefs.skip_seconds = 15
         s.prefs_dirty = true
         save_prefs(mut s, "")
         assert !s.prefs_dirty
+        assert !(std.sys.Fs.exists("$dir/settings.json") ?? false)
         s.prefs_dirty = true
-        save_prefs(mut s, "/cfg")
+        save_prefs(mut s, dir)
         assert !s.prefs_dirty
-        let txt = std.sys.Fs.read_text("/cfg/settings.json")?
+        let txt = std.sys.Fs.read_text("$dir/settings.json")?
         let .Some(loaded) = read_prefs(txt) else { assert false; return }
         assert loaded.skip_seconds == 15
-        let st = std.sys.Fs.stat("/cfg/settings.json")?
+        let st = std.sys.Fs.stat("$dir/settings.json")?
         assert (st.mode & 0o777u16) == 0o600u16
     }
 }
@@ -33,16 +36,20 @@ test "settings: corrupt settings.json is never overwritten" {
 }
 
 test "settings: ytdlp fallback and updater gates respect defaults and validation" {
-    provide { std.sys.MemFs } {
+    provide { std.sys.Host } {
+        let dir = std.sys.Fs.make_temp_dir("bt-ytdlp-test")?
+        defer { let _ = try std.sys.Fs.remove_dir_all(dir) }
         assert !ytdlp_ready("")
         assert !ytdlp_ready("yt-dlp")
-        std.sys.Fs.make_dir_all("/bin")?
-        std.sys.Fs.write_atomic("/bin/yt-dlp", std.bytes.of_str("#!/bin/sh").view_of())?
-        assert !ytdlp_ready("/bin/yt-dlp")
-        let fd = std.sys.Fs.open("/bin/yt-dlp", .Read)?
-        defer std.sys.Fs.close_quiet(move fd)
-        std.sys.set_file_mode(fd, 0o755u32)?
-        assert ytdlp_ready("/bin/yt-dlp")
+        assert !ytdlp_ready(dir)
+        let bin = "$dir/yt-dlp"
+        std.sys.Fs.write_atomic(bin, std.bytes.of_str("#!/bin/sh").view_of())?
+        let fd0 = std.sys.Fs.open(bin, .Read)?
+        defer std.sys.Fs.close_quiet(move fd0)
+        std.sys.set_file_mode(fd0, 0o644u32)?
+        assert !ytdlp_ready(bin)
+        std.sys.set_file_mode(fd0, 0o755u32)?
+        assert ytdlp_ready(bin)
     }
     let s = State {}
     assert !s.prefs.check_updates && !s.prefs.ytdlp_fallback

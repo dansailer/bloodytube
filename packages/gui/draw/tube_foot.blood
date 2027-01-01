@@ -44,11 +44,8 @@ priv fn draw_foot_member(mut v: ui.View<Msg>, look: Covers, s: State) {
 }
 
 priv fn draw_foot_guest(mut v: ui.View<Msg>, look: Covers, s: State) {
-    v.row("guest", ui.Box { h: .Fill, gap: 6.0, align: .Center }) { v =>
-        press_box(mut v, "enter", ui.Box { h: .Fill }, "Sign in", ui.Style { radius: 12.0, bg: .Some(ink(BLOOD)), hover_bg: .Some(ink(0xc80f29)), pressed_bg: .Some(ink(0xa80c22)) }, .Account) { v =>
-            v.row("r", ui.Box { h: .Fill, gap: 10.0, align: .Center, pad: ui.Insets.xy(10.0, 0.0) }) { v => draw_foot_words(mut v, look, s) }
-        }
-        icon(mut v, look, "prefs", "gear", "Settings", Glyph { box: 36.0, size: 18.0 }, .OpenSheet(.Settings))
+    press_box(mut v, "enter", ui.Box { h: .Fill }, "Sign in", ui.Style { radius: 12.0, bg: .Some(ink(BLOOD)), hover_bg: .Some(ink(0xc80f29)), pressed_bg: .Some(ink(0xa80c22)) }, .Account) { v =>
+        v.row("r", ui.Box { h: .Fill, gap: 10.0, align: .Center, pad: ui.Insets.xy(10.0, 0.0) }) { v => draw_foot_words(mut v, look, s) }
     }
 }
 
@@ -58,7 +55,12 @@ fn draw_tube_foot(mut v: ui.View<Msg>, look: Covers, s: State, small: bool) {
     v.col("foot", ui.Box { h: px(s.foot_h()), pad: pad(0.0, 8.0, 0.0, 10.0) }) { v =>
         v.row("r", ui.Box { h: .Fill, align: .Center, style: v.style(ui.Style { radius: 12.0, bg: .Some(white(0.09)), clip_children: true }) }) { v =>
             if s.leaving { return draw_foot_leave(mut v) }
-            if s.core.account == .Out { draw_foot_guest(mut v, look, s) } else { draw_foot_member(mut v, look, s) }
+            if s.core.account == .Out {
+                draw_foot_guest(mut v, look, s)
+                icon(mut v, look, "prefs", "gear", "Settings", Glyph { box: 36.0, size: 18.0 }, .OpenSheet(.Settings))
+            } else {
+                draw_foot_member(mut v, look, s)
+            }
         }
     }
 }
