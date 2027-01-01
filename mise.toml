@@ -3,9 +3,9 @@
 lockfile = true
 
 [tools]
-# Blood 0.0.29 from its GitHub release. mise.lock records the SHA-256 of each archive
+# Blood 0.0.30 from its GitHub release. mise.lock records the SHA-256 of each archive
 # (linux-x64, linux-arm64, macos-arm64); they match the release's SHA256SUMS.txt.
-"github:anomalyco/blood" = "0.0.29"
+"github:anomalyco/blood" = "0.0.30"
 arbitre = "3.3.0"
 
 [tasks.fetch]

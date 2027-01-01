@@ -1,6 +1,6 @@
 Workspace {
     members: ["packages/innertube", "packages/audio", "packages/core", "packages/lanes", "packages/app", "packages/gui", "packages/video", "packages/film", "packages/droid", "vendor/smear/h264", "vendor/smear/vp9", "vendor/smear/mp4", "vendor/smear/mkv", "vendor/smear/subs"]
-    toolchain: "0.0.29"
+    toolchain: "0.0.30"
     grants: [
         Grant { via: ["http", "schedule"], source: .Blood, caps: [.Clock] }
     ]
