@@ -1,0 +1,63 @@
+namespace gui
+
+pub const MENU_NONE: u32 = 0
+pub const MENU_SETTINGS: u32 = 1
+pub const MENU_ACCOUNT: u32 = 2
+pub const MENU_HELP_KEYS: u32 = 3
+pub const MENU_HELP_LICENSES: u32 = 4
+
+pub const ACC_OFF: u32 = 0
+pub const ACC_OUT: u32 = 1
+pub const ACC_WAITING: u32 = 2
+pub const ACC_IN: u32 = 3
+
+@repr(C)
+@derive(Copy, Eq)
+pub struct MenuFacts {
+    pub account: u32 = 0
+}
+
+@repr(C)
+@derive(Copy, Eq)
+pub struct MenuOrder {
+    pub kind: u32 = 0
+    pub arg: u32 = 0
+}
+
+pub shareable extern service MenuBar {
+    fn open(wake_fd: i32) -> i32 = "bym_menu_open"
+    fn close() = "bym_menu_close"
+    fn sync(facts: MenuFacts) = "bym_menu_sync"
+    fn take(mut out: MenuOrder) -> i32 = "bym_menu_take"
+}
+
+pub fn menu_facts(s: State) -> MenuFacts {
+    let account = match s.core.account {
+        .Off => ACC_OFF
+        .Out => ACC_OUT
+        .Waiting => ACC_WAITING
+        .In => ACC_IN
+    }
+    MenuFacts { account }
+}
+
+pub fn menu_msg(order: MenuOrder) -> Option<Msg> {
+    match order.kind {
+        1 => .Some(.OpenSheet(.Settings))
+        2 => .Some(.Account)
+        3 => .Some(.OpenSheet(.Shortcuts))
+        4 => .Some(.OpenSheet(.Licenses))
+        _ => .None
+    }
+}
+
+pub fn take_menus() -> Vec<MenuOrder> needs { MenuBar } {
+    let out: Vec<MenuOrder> = []
+    let raw = MenuOrder {}
+    while MenuBar.take(mut raw) != 0 { out.push(raw) }
+    out
+}
+
+pub fn sync_menus(s: State) needs { MenuBar } {
+    MenuBar.sync(menu_facts(s))
+}

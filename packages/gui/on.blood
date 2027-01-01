@@ -459,6 +459,15 @@ priv fn State.turns_tube(s: State, msg: Msg) -> bool {
 }
 
 priv fn route(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
+    if msg is .OpenSheet(sheet) {
+        s.sheet = if s.sheet == sheet { .None } else { sheet }
+        s.core.palette = .None
+        return
+    }
+    if msg is .Escape && s.sheet != .None {
+        s.sheet = .None
+        return
+    }
     if s.shut_aside(msg) { return }
     if msg is .Tube(told) { s.heed_ask(msg); return on_tube(mut s, told, mut cmds) }
     if msg is .Hint(told) { return on_hint(mut s, told, mut cmds) }
