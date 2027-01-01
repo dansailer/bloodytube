@@ -7,10 +7,10 @@
 #include <unistd.h>
 
 #ifndef BLOODYTUBE_FEED
-#define BLOODYTUBE_FEED "https://api.github.com/repos/harshabuddala/bloodytube/releases/latest"
+#define BLOODYTUBE_FEED "https://api.github.com/repos/dansailer/bloodytube/releases/latest"
 #endif
 
-static NSString *const kPage = @"https://github.com/harshabuddala/bloodytube/releases/latest";
+static NSString *const kPage = @"https://github.com/dansailer/bloodytube/releases/latest";
 static NSString *const kImage = @"BloodyTube.dmg";
 static NSString *const kApp = @"BloodyTube.app";
 static NSString *const kReopen = @"n=0; while /bin/kill -0 \"$0\" 2>/dev/null && [ $n -lt 300 ]; do n=$((n+1)); /bin/sleep 0.1; done; exec /usr/bin/open \"$1\"";

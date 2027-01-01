@@ -5,15 +5,15 @@ https://github.com/user-attachments/assets/b81a98ff-a4c3-4892-9982-f49cdd74d5ab
 <p align="center"><b>YouTube and YouTube Music in one small, fast app.</b><br>No browser, no Electron, and a lot of blood.</p>
 
 <p align="center">
-  <a href="https://github.com/harshabuddala/bloodytube/releases/latest"><img src="https://img.shields.io/badge/Android-9%2B-e0122f?style=for-the-badge&logo=android&logoColor=white" alt="Android 9 or newer"></a>
-  <a href="https://github.com/harshabuddala/bloodytube/releases/tag/mac-v1.0.0"><img src="https://img.shields.io/badge/macOS-15%2B-e0122f?style=for-the-badge&logo=apple&logoColor=white" alt="macOS 15 or newer"></a>
+  <a href="https://github.com/dansailer/bloodytube/releases/latest"><img src="https://img.shields.io/badge/Android-9%2B-e0122f?style=for-the-badge&logo=android&logoColor=white" alt="Android 9 or newer"></a>
+  <a href="https://github.com/dansailer/bloodytube/releases/tag/mac-v1.0.0"><img src="https://img.shields.io/badge/macOS-15%2B-e0122f?style=for-the-badge&logo=apple&logoColor=white" alt="macOS 15 or newer"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-e0122f?style=for-the-badge" alt="MIT license"></a>
   <a href="https://blood-lang.org"><img src="https://img.shields.io/badge/written_in-Blood-e0122f?style=for-the-badge" alt="Written in Blood"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/harshabuddala/bloodytube/releases/latest/download/BloodyTube.apk"><b>Download for Android</b></a> &nbsp;·&nbsp;
-  <a href="https://github.com/harshabuddala/bloodytube/releases/download/mac-v1.0.0/BloodyTube.dmg"><b>Download for Mac</b></a> &nbsp;·&nbsp;
+  <a href="https://github.com/dansailer/bloodytube/releases/latest/download/BloodyTube.apk"><b>Download for Android</b></a> &nbsp;·&nbsp;
+  <a href="https://github.com/dansailer/bloodytube/releases/download/mac-v1.0.0/BloodyTube.dmg"><b>Download for Mac</b></a> &nbsp;·&nbsp;
   <a href="#build-from-source"><b>Build it yourself</b></a>
 </p>
 
@@ -54,7 +54,7 @@ These pictures show the app's own screens, placed in a 3D studio. Their videos, 
 
 ### Android
 
-1. On your phone, download [BloodyTube.apk](https://github.com/harshabuddala/bloodytube/releases/latest/download/BloodyTube.apk).
+1. On your phone, download [BloodyTube.apk](https://github.com/dansailer/bloodytube/releases/latest/download/BloodyTube.apk).
 2. Open the file and allow the installation.
 
 It needs Android 9 or newer on a 64-bit phone. After that the app tells you when a new version is out and installs it for you.
@@ -63,7 +63,7 @@ It needs Android 9 or newer on a 64-bit phone. After that the app tells you when
 
 <img src="docs/images/installer.jpg" width="440" align="right" alt="The installer window: drag BloodyTube onto Applications">
 
-1. Download [BloodyTube.dmg](https://github.com/harshabuddala/bloodytube/releases/download/mac-v1.0.0/BloodyTube.dmg) and open it.
+1. Download [BloodyTube.dmg](https://github.com/dansailer/bloodytube/releases/download/mac-v1.0.0/BloodyTube.dmg) and open it.
 2. Drag **BloodyTube** onto **Applications**.
 3. Open BloodyTube. The first time, macOS says it cannot check the app. Close that message.
 4. Go to **System Settings → Privacy & Security**, scroll down, and press **Open Anyway** next to BloodyTube. You do this once.
