@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -15,7 +16,7 @@ concurrency:
 jobs:
   mac:
     runs-on: macos-26
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: jdx/mise-action@186c1e6956aee58542de6e7351b962c1cfdb5f59 # v5.9.0
@@ -35,3 +36,26 @@ jobs:
       - run: mise run build-helper
       - run: mise run test-macos
       - run: mise run test
+      - run: mise run test-packaging
+      - name: Make Homebrew FFmpeg distinguishable from the bundled FFmpeg
+        run: python3 macos/ci_homebrew.py
+      - name: Package the Mac app
+        shell: bash
+        run: |
+          sw_vers
+          diskutil image attach -help 2>&1 || true
+          mise run package-macos 2>&1 | tee out/package.log
+          if grep -E "hdiutil:.*deprecated|linking with dylib .*which was built for newer version" out/package.log; then
+            exit 1
+          fi
+          test -s out/BloodyTube.dmg
+          git diff --exit-code -- packages/audio/package.blood
+          test ! -e packages/audio/packaged_ffmpeg
+          otool -L out/dmg/BloodyTube.app/Contents/MacOS/bloodytube-gui out/dmg/BloodyTube.app/Contents/Frameworks/*.dylib
+      - name: Package the Mac app with Homebrew FFmpeg
+        shell: bash
+        run: |
+          python3 macos/ci_homebrew.py restore-headers
+          OWN=1 mise run package-macos
+          test -s out/BloodyTube.dmg
+          test ! -e out/dmg/BloodyTube.app/Contents/Resources/FFmpeg-LGPL.txt

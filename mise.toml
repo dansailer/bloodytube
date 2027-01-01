@@ -68,6 +68,10 @@ description = "Mac only: build out/BloodyTube.dmg (scripts/package-macos; UPDATE
 depends = ["fetch"]
 run = "scripts/package-macos"
 
+[tasks.test-packaging]
+description = "Test macOS packaging: bundled FFmpeg selection, library checks and disk image mounting"
+run = "python3 macos/package_tests.py"
+
 [tasks.package-linux]
 description = "Linux only: build out/BloodyTube-<arch>.deb in the dev container (scripts/package-linux; VERSION passes through)"
 depends = ["fetch"]

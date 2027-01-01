@@ -34,7 +34,12 @@ if [ "$OWN" = 1 ]; then LIBS="$(brew --prefix)/lib"; else scripts/ffmpeg; fi
 rm -rf "$STAGE" "$ICONS"
 mkdir -p "$BIN" "$RES" "$ICONS"
 
-blood build gui.main --opt 3 -o "$BIN/bloodytube-gui"
+if [ "$OWN" = 1 ]; then
+  blood build gui.main --opt 3 -o "$BIN/bloodytube-gui"
+else
+  python3 macos/ffmpeg_build.py "$FFMPEG" "$BIN/bloodytube-gui"
+  python3 macos/bundle_libs.py --verify-build "$APP" "$LIBS"
+fi
 scripts/build-helper "$BIN"
 clang -fobjc-arc -O2 -Wall -Wextra -mmacosx-version-min=15.0 \
   -framework Foundation -framework JavaScriptCore macos/unlock.m -o "$BIN/bloodytube-unlock"
@@ -57,7 +62,12 @@ done
 iconutil -c icns "$ICONS" -o "$RES/bloodytube.icns"
 rm -rf "$ICONS" out/icon.png
 
-oldest="$(python3 macos/bundle_libs.py "$BIN/bloodytube-gui" "$APP/Contents/Frameworks" "$LIBS")"
+if [ "$OWN" = 1 ]; then
+  oldest="$(python3 macos/bundle_libs.py "$BIN/bloodytube-gui" "$APP/Contents/Frameworks" "$LIBS")"
+else
+  oldest="$(python3 macos/bundle_libs.py "$BIN/bloodytube-gui" "$APP/Contents/Frameworks" "$LIBS" --strict)"
+  python3 macos/bundle_libs.py --verify "$APP"
+fi
 plutil -replace LSMinimumSystemVersion -string "$oldest" "$APP/Contents/Info.plist"
 
 SIGN=(codesign --force --sign "$IDENTITY")
@@ -77,11 +87,20 @@ DRAFT=out/draft.dmg
 rm -f "$DRAFT"
 hdiutil create -quiet -volname BloodyTube -srcfolder "$STAGE" -fs HFS+ -format UDRW "$DRAFT"
 rm -r "$STAGE/Applications" "$STAGE/.background"
-mount="$(hdiutil attach -readwrite -noautoopen "$DRAFT" | sed -n 's|.*\(/Volumes/.*\)|\1|p')"
+IMAGE_STATE=out/dmg-mount.json
+cleanup_image() {
+  if [ -f "$IMAGE_STATE" ]; then python3 macos/disk_image.py detach "$IMAGE_STATE"; fi
+}
+[ ! -f "$IMAGE_STATE" ] || fail "$IMAGE_STATE already exists"
+trap cleanup_image EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+mount="$(python3 macos/disk_image.py attach "$DRAFT" "$IMAGE_STATE")"
 osascript macos/installer.applescript "$(basename "$mount")" >/dev/null 2>&1 || echo "package-macos: Finder did not arrange the installer window" >&2
 rm -rf "$mount/.fseventsd"
 sync
-hdiutil detach -quiet "$mount" || { sleep 3; hdiutil detach -quiet -force "$mount"; }
+python3 macos/disk_image.py detach "$IMAGE_STATE"
+trap - EXIT INT TERM
 hdiutil convert -quiet "$DRAFT" -format UDZO -o "$DMG"
 rm "$DRAFT"
 
