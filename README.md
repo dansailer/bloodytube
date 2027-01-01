@@ -147,16 +147,16 @@ It plays straight to AudioToolbox on the Mac and PulseAudio or PipeWire on Linux
 
 ## Build from source
 
-The Mac and Linux apps are written in [Blood](https://blood-lang.org) `0.0.29`. The Android app has its own interface in Kotlin and shares the Blood code that talks to YouTube.
+The Mac and Linux apps are written in [Blood](https://blood-lang.org) `0.0.30`. The Android app has its own interface in Kotlin and shares the Blood code that talks to YouTube.
 
 ### Tools
 
-[mise](https://mise.jdx.dev) installs the pinned tools: Blood `0.0.29` and arbitre, which checks the GitHub Actions workflows. `mise.lock` records the SHA-256 of every download for Linux x64, Linux arm64 and Mac arm64, and mise refuses an archive that does not match. The Blood checksums are the ones in the release's `SHA256SUMS.txt`.
+[mise](https://mise.jdx.dev) installs the pinned tools: Blood `0.0.30` and arbitre, which checks the GitHub Actions workflows. `mise.lock` records the SHA-256 of every download for Linux x64, Linux arm64 and Mac arm64, and mise refuses an archive that does not match. The Blood checksums are the ones in the release's `SHA256SUMS.txt`.
 
 Use a recent mise, such as 2026.12.23, which CI and the dev container use. If you do not have mise yet, install it with Homebrew (`brew install mise`) or from <https://mise.jdx.dev/getting-started.html>. Then, in this folder:
 
 ```sh
-mise install    # installs Blood 0.0.29 and arbitre
+mise install    # installs Blood 0.0.30 and arbitre
 mise tasks      # lists the tasks below
 mise run check  # runs the checks
 ```
