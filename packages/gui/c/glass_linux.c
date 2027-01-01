@@ -1,3 +1,4 @@
+#include <stdint.h>
 void bym_glass_settle(void) {}
 
 int bym_glass_seen(void) { return 1; }
@@ -23,3 +24,9 @@ void bym_glass_float_place(float x, float y, float w, float h) {
 void bym_glass_float_home(void) {}
 
 int bym_glass_main_seen(void) { return 1; }
+
+void bym_glass_menu_offer(uint64_t box) { (void)box; }
+
+uint64_t bym_glass_menu_slot(void) { return 0; }
+
+void bym_glass_menu_keep(uint64_t box) { (void)box; }

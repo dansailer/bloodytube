@@ -11,4 +11,7 @@ pub shareable extern service Glass {
     fn float_look(mut out: FloatFacts) -> i32 = "bym_glass_float_look"
     fn float_place(x: f32, y: f32, w: f32, h: f32) = "bym_glass_float_place"
     fn float_home() = "bym_glass_float_home"
+    fn menu_offer(box: u64) = "bym_glass_menu_offer"
+    fn menu_slot() -> u64 = "bym_glass_menu_slot"
+    fn menu_keep(box: u64) = "bym_glass_menu_keep"
 }

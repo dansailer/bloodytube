@@ -1,0 +1,189 @@
+namespace gui
+
+priv const MENU_WATCH: u32 = 1
+priv const MENU_THEATRE: u32 = 2
+priv const MENU_SHORTS: u32 = 3
+priv const MENU_MINI: u32 = 4
+priv const MENU_FLOAT: u32 = 5
+
+@derive(Copy)
+priv struct MenuSpot {
+    kind: u32 = 0
+    x: f32 = 0.0
+    y: f32 = 0.0
+    w: f32 = 0.0
+    h: f32 = 0.0
+    radius: f32 = 0.0
+    clip_top: f32 = 0.0
+    clip_bottom: f32 = 0.0
+    target: u32 = 0
+}
+
+@derive(Copy)
+priv struct MenuFacts {
+    kind: u32 = 0
+    w: f32 = 0.0
+    h: f32 = 0.0
+    guide_w: f32 = 0.0
+    full_w: f32 = 0.0
+    folded: bool = false
+    off: f32 = 0.0
+    wide: u64 = 0
+    high: u64 = 0
+    mini_w: f32 = 0.0
+    mini_h: f32 = 0.0
+    float_w: f32 = 0.0
+    float_h: f32 = 0.0
+}
+
+struct MenuFilm {
+    deck: std.sync.Shared<video.Deck>
+    facts: MenuFacts = MenuFacts {}
+    playing: bool = false
+    alone: bool = false
+}
+
+fn fitted_in(x: f32, y: f32, w: f32, h: f32, wide: u64, high: u64) -> (f32, f32, f32, f32) {
+    let (pw, ph) = fit_film(w, h, wide, high)
+    (x + (w - pw) / 2.0, y + (h - ph) / 2.0, pw, ph)
+}
+
+fn State.menu_facts(s: State) -> MenuFacts {
+    if !s.tube.on || !s.has_picture() || s.core.play.status != .Playing || s.side_at() < 0.999 { return MenuFacts {} }
+    let kind = match s.screen() {
+        .Float => MENU_FLOAT
+        .Mini => if s.wet.seen { MENU_MINI } else { 0 }
+        .Watch => if !s.wet.seen || s.tube.pip || !s.is_live_page() { 0 } else if s.film.broad { MENU_THEATRE } else if s.on_shorts() { if s.tube.here.items.is_empty() { 0 } else { MENU_SHORTS } } else if s.tube.here.spot.kind == .Watch { MENU_WATCH } else { 0 }
+        _ => 0
+    }
+    if kind == 0 { return MenuFacts {} }
+    let (mini_w, mini_h) = s.mini_size()
+    MenuFacts {
+        kind, w: s.w, h: s.h, guide_w: s.guide_w(), full_w: s.full_w(), folded: if s.tube.here.spot.kind == .Watch { !s.tube.here.guide } else { s.core.side_compact }, off: own_off(s.left_page(), s.tube.here.off, s.tube_h()),
+        wide: s.film.wide, high: s.film.high, mini_w, mini_h, float_w: s.floating.w, float_h: s.floating.h,
+       
+    }
+}
+
+fn MenuFacts.spot(f: MenuFacts, w: f32, h: f32) -> MenuSpot {
+    let wide = f.wide
+    let high = f.high
+    if f.kind == MENU_FLOAT {
+        let (x, y, pw, ph) = fitted_in(0.0, 0.0, f.float_w, f.float_h, wide, high)
+        return MenuSpot { kind: f.kind, x, y, w: pw, h: ph, radius: 12.0, clip_bottom: f.float_h, target: 1 }
+    }
+    if f.kind == MENU_MINI {
+        let (x, y, pw, ph) = fitted_in(w - f.mini_w - MINI_GAP, h - f.mini_h - MINI_FOOT - MINI_GAP, f.mini_w, f.mini_h, wide, high)
+        return MenuSpot { kind: f.kind, x, y, w: pw, h: ph, radius: 12.0, clip_bottom: h }
+    }
+    if f.kind == MENU_THEATRE {
+        let (x, y, pw, ph) = fitted_in(0.0, 0.0, w, h, wide, high)
+        return MenuSpot { kind: f.kind, x, y, w: pw, h: ph, clip_bottom: h }
+    }
+    let guide = if w < COLUMN_ROOM || f.folded { GUIDE_SMALL } else { f.full_w }
+    let tube_w = w - guide
+    let tube_h = h - TUBE_TOP
+    if f.kind == MENU_SHORTS {
+        let rh = std.f32.max(tube_h - REEL_GAP, 200.0)
+        let beside = tube_w >= REEL_TWO
+        let panel = std.f32.round(std.f32.clamp(tube_w * 0.36, 320.0, 460.0))
+        let room = if beside { tube_w - panel - GAP * 3.0 - REEL_BUTTONS } else { tube_w - GAP * 2.0 - REEL_BUTTONS }
+        let rw = std.f32.min(std.f32.round(rh * 9.0 / 16.0), room)
+        let used = rw + REEL_BUTTONS + if beside { GAP + panel } else { 0.0 }
+        let rx = std.f32.round(std.f32.max((tube_w - used) * 0.5, GAP))
+        let (x, y, pw, ph) = fitted_in(guide + rx, TUBE_TOP, rw, rh, wide, high)
+        return MenuSpot { kind: f.kind, x, y, w: pw, h: ph, radius: 14.0, clip_top: TUBE_TOP, clip_bottom: h }
+    }
+    if f.kind == MENU_WATCH {
+        let two = tube_w >= 1000.0
+        let recs = std.f32.clamp(tube_w * 0.31, 330.0, 410.0)
+        let watch_w = if two { tube_w - GAP * 3.0 - recs } else { tube_w - GAP * 2.0 }
+        let tall = std.f32.round(std.f32.clamp(watch_w * 9.0 / 16.0, 160.0, std.f32.max(tube_h - 120.0, 170.0)))
+        let (x, y, pw, ph) = fitted_in(guide + GAP, TUBE_TOP - f.off, watch_w, tall, wide, high)
+        return MenuSpot { kind: f.kind, x, y, w: pw, h: ph, radius: 12.0, clip_top: TUBE_TOP, clip_bottom: h }
+    }
+    MenuSpot {}
+}
+
+priv fn drop_menu(move m: MenuFilm) -> u64 {
+    let MenuFilm { deck, .. } = move m
+    std.sync.Shared.release_with(move deck) { move d => video.Deck.release(move d) }
+    0
+}
+
+priv fn menu_offer(b: Booth, s: State) needs { Glass } {
+    let facts = s.menu_facts()
+    let id = Glass.menu_slot()
+    if id == 0 {
+        match std.hot.try_box_new<MenuFilm>(MenuFilm { deck: b.deck.share(), facts, playing: facts.kind != 0 }) {
+            .Ok(made) => { Glass.menu_keep(made); Glass.menu_offer(made) }
+            .Err(bad) => { let _ = drop_menu(bad) }
+        }
+        return
+    }
+    let _ = std.hot.try_with_box_mut<MenuFilm, ()>(id) { mut m =>
+        m.facts = facts
+        m.playing = facts.kind != 0
+    }
+    Glass.menu_offer(id)
+}
+
+@c_fn("bym_menu_pull")
+pub fn menu_pull(box: u64, phase: u32, w: f32, h: f32, mut out: [f32], mut pixels: [u8]) -> u64 { provide { std.sys.Host, video.Chip } {
+    if out.len < 11u64 { return 0 }
+    let .Some(got) = std.hot.try_with_box_mut<MenuFilm, MenuPull>(box) { mut m => menu_step(mut m, phase, w, h) } else { return 0 }
+    if got.answer == 0 { return 0 }
+    out[0] = got.spot.x
+    out[1] = got.spot.y
+    out[2] = got.spot.w
+    out[3] = got.spot.h
+    out[4] = got.spot.radius
+    out[5] = got.spot.clip_top
+    out[6] = got.spot.clip_bottom
+    out[7] = got.wide.to_f32()
+    out[8] = got.high.to_f32()
+    out[9] = got.spot.target.to_f32()
+    if got.native != 0 {
+        out[10] = 1.0
+        return got.native
+    }
+    if got.pixels.len() == 0 { return 0 }
+    if pixels.len < got.pixels.len() {
+        out[10] = 2.0
+        return 2
+    }
+    for i in 0..got.pixels.len() { pixels[i] = got.pixels[i] }
+    out[10] = 2.0
+    1
+} }
+
+struct MenuPull {
+    answer: u64 = 0
+    spot: MenuSpot = MenuSpot {}
+    native: u64 = 0
+    wide: u64 = 0
+    high: u64 = 0
+    pixels: Vec<u8> = []
+}
+
+priv fn menu_step(mut m: MenuFilm, phase: u32, w: f32, h: f32) -> MenuPull needs { std.sys.Clock, video.Chip } {
+    if phase == 2u32 {
+        if m.alone { m.deck.with { d => d.run_alone(false) } }
+        m.alone = false
+        return MenuPull {}
+    }
+    if !m.playing { return MenuPull {} }
+    if phase == 0u32 && !m.alone {
+        m.deck.with { d => d.run_alone(true) }
+        m.alone = true
+    }
+    let spot = m.facts.spot(w, h)
+    if spot.kind == 0 || spot.w < 2.0 || spot.h < 2.0 { return MenuPull {} }
+    let _ = m.deck.with { d => d.take() }
+    let native = m.deck.with { d => d.native() }
+    let (wide, high) = m.deck.with { d => d.size() }
+    if native != 0 { return MenuPull { answer: native, spot, native, wide, high } }
+    let pixels = m.deck.with { d => d.show { px, _, _ => px.to_vec() } } ?? []
+    if pixels.is_empty() { return MenuPull {} }
+    MenuPull { answer: 1, spot, wide, high, pixels }
+}
