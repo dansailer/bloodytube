@@ -10,7 +10,6 @@ BloodyTube's own code is under the [MIT license](LICENSE). It is built on [Blood
 | [smear](https://github.com/alecharmon/smear) video decoders | MIT, with its own notices | `vendor/smear` |
 | [yt-dlp/ejs](https://github.com/yt-dlp/ejs), with meriyah and astring | Unlicense, ISC and MIT | `assets/solver` |
 | [Geist](https://github.com/vercel/geist-font) font | SIL Open Font License 1.1 | `assets/fonts/Geist-OFL.txt` |
-| [Grenze Gotisch](https://github.com/Omnibus-Type/Grenze-Gotisch) font | SIL Open Font License 1.1 | `assets/fonts/GrenzeGotisch-OFL.txt` |
 | [AndroidX and Jetpack Compose](https://developer.android.com/jetpack/androidx), [Media3](https://github.com/androidx/media), [Coil](https://github.com/coil-kt/coil) and Kotlin coroutines, in the Android app only | Apache 2.0 | In the app, under Settings, Licences |
 
 ## FFmpeg

@@ -26,47 +26,12 @@ test "switching sides crosses over in about a quarter second and can turn back m
     assert s.side_at() > 0.97
 }
 
-test "less motion switches at once, without the pour or the drips" {
+test "less motion switches at once" {
     let s = State { calm: true }
     tell_tube(mut s, .Tube(.Switch))
-    assert s.side_at() == 1.0 && !s.flow.busy() && !s.drips()
+    assert s.side_at() == 1.0 && !s.flow.busy()
     tell_tube(mut s, .Tube(.Open(a_video("v1"))))
     assert !s.poured("film")
-}
-
-test "the drips run only while they can be seen and are wanted" {
-    let s = State {}
-    let cmds = ui.Cmds.new<Msg>()
-    s.keep_dripping(mut cmds)
-    assert s.wet.ticking
-    s.now_ns = 5_000_000_000
-    let was = s.stirs
-    on(mut s, .Drip, mut cmds)
-    assert !s.wet.ticking && s.stirs == was && s.wet.ms == 5000
-    s.wet.seen = false
-    s.keep_dripping(mut cmds)
-    assert !s.wet.ticking
-    s.wet.seen = true
-    s.prefs.blood_effects = false
-    assert !s.drips()
-    s.prefs.blood_effects = true
-    s.prefs.low_memory = true
-    assert !s.drips()
-}
-
-test "drops keep their own time and come round again" {
-    let turns = [drip_turn(9_000, i, 1.0) for i in 0u64..6]
-    for t in turns { assert t >= 0.0 && t < 1.0 }
-    assert turns[0] != turns[1] && turns[1] != turns[2]
-    for i in 0u64..6 {
-        let (low, high): (f32, f32) = (1.0, 0.0)
-        for k in 0u64..200 {
-            let t = drip_turn(k * 42, i, 1.0)
-            low = std.f32.min(low, t)
-            high = std.f32.max(high, t)
-        }
-        assert low < 0.05 && high > 0.95
-    }
 }
 
 test "a song that played before a video goes on when music comes back, and a resting one rests" {

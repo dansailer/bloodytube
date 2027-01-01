@@ -1,8 +1,6 @@
-https://github.com/user-attachments/assets/b81a98ff-a4c3-4892-9982-f49cdd74d5ab
-
 <h1 align="center"><img src="docs/images/logo.png" width="72" alt=""><br>BloodyTube</h1>
 
-<p align="center"><b>YouTube and YouTube Music in one small, fast app.</b><br>No browser, no Electron, and a lot of blood.</p>
+<p align="center"><b>YouTube and YouTube Music in one small, fast app.</b><br>No browser and no Electron.</p>
 
 <p align="center">
   <a href="https://github.com/harshabuddala/bloodytube/releases/latest"><img src="https://img.shields.io/badge/Android-9%2B-e0122f?style=for-the-badge&logo=android&logoColor=white" alt="Android 9 or newer"></a>
@@ -17,8 +15,6 @@ https://github.com/user-attachments/assets/b81a98ff-a4c3-4892-9982-f49cdd74d5ab
   <a href="#build-from-source"><b>Build it yourself</b></a>
 </p>
 
-![BloodyTube on a laptop and a phone](docs/images/devices.jpg)
-
 ## What it does
 
 | | |
@@ -31,24 +27,6 @@ https://github.com/user-attachments/assets/b81a98ff-a4c3-4892-9982-f49cdd74d5ab
 | **Picture in picture** | Keep watching in a corner while you do something else |
 | **Sign in, or don't** | Works as a guest. Signed in, you get your own playlists and subscriptions |
 | **Small** | The Mac download is about 7 MB and the Android one about 8 MB |
-
-## Screenshots
-
-![The home page, floating in a dark studio](docs/images/home.jpg)
-
-| Watch | Now Playing |
-| --- | --- |
-| ![The video player with recommendations beside it](docs/images/watch.jpg) | ![A record turns beside the lyrics while sparks fly off the screen](docs/images/record.jpg) |
-
-| Music | Downloads |
-| --- | --- |
-| ![The music home page](docs/images/music.jpg) | ![Videos kept on the computer, in playlists](docs/images/downloads.jpg) |
-
-![Shorts, a playlist with its lyrics, and the command palette](docs/images/shorts-lyrics-search.jpg)
-
-![The Android app: search suggestions, results and search filters](docs/images/phone.jpg)
-
-These pictures show the app's own screens, placed in a 3D studio. Their videos, covers, songs and names are samples made for this page.
 
 ## Install
 
@@ -80,8 +58,6 @@ There is no ready-made download yet. [Build it from source](#linux-1), which als
 
 ## YouTube and Music side by side
 
-![The YouTube and Music switch, with blood running from one side to the other](docs/images/switch.jpg)
-
 The Mac app opens on YouTube. The **YouTube | Music** switch at the top right, or `Y`, goes to the other side. Each side keeps its place, and a song plays on until you start a video. Going back to Music picks the song up where it stopped.
 
 - Recommendations grow from what you watch here. History, likes, subscriptions and the autoplay choice stay on your computer, in `~/.config/bloodytube/youtube.json`.
@@ -110,7 +86,6 @@ The Mac app opens on YouTube. The **YouTube | Music** switch at the top right, o
 `~/.config/bloodytube/settings.json` is written on the first start and read on each one. It holds the keys, the window size, the tallest video to fetch (`tallest_video`), whether the video chip is used, and:
 
 - `start_side`: `"youtube"` or `"music"`, the side the app opens on.
-- `blood_effects`: `false` stops the dripping blood on the switch and the logo. It also stops with `low_memory` and with the Mac's Reduce Motion.
 - `skip_seconds`: how far the left and right arrow keys jump, on both sides.
 - `hover_previews`: `false` stops the short silent preview of the video under the pointer.
 - `low_memory`: keeps fewer pictures and turns the previews off.
@@ -254,16 +229,6 @@ Bug reports, ideas and pull requests are welcome. Start with [CONTRIBUTING.md](C
 
 ## Credits
 
-BloodyTube is inspired by and built on **[Bloodym](https://github.com/gusquadri/bloodym)**, the YouTube Music player by **[Gustavo Quadri](https://github.com/gusquadri)**. The audio engine, the music side and the blood come from there. Thank you, Gustavo.
+BloodyTube is inspired by and built on **[Bloodym](https://github.com/gusquadri/bloodym)**, the YouTube Music player by **[Gustavo Quadri](https://github.com/gusquadri)**. The audio engine and the music side come from there. Thank you, Gustavo.
 
-It also stands on [Blood](https://github.com/anomalyco/blood), [FFmpeg](https://ffmpeg.org), [smear](https://github.com/alecharmon/smear), [yt-dlp/ejs](https://github.com/yt-dlp/ejs), and the fonts [Geist](https://github.com/vercel/geist-font) and [Grenze Gotisch](https://github.com/Omnibus-Type/Grenze-Gotisch). [THIRD-PARTY.md](THIRD-PARTY.md) has the full list with licenses.
-
-<p align="center"><img src="docs/images/title.jpg" alt="BloodyTube. Written in Blood. Free. Open source."></p>
-
-## License
-
-[MIT](LICENSE): free to use, change and share, as long as the copyright notice stays.
-
-## Not affiliated with YouTube
-
-BloodyTube is an independent project. It is not made, endorsed or supported by YouTube or Google, and YouTube and YouTube Music are trademarks of Google LLC. It uses YouTube's private interfaces, which can change or stop working at any time. Using it may go against YouTube's terms of service, so decide for yourself. Download only what you have the right to keep, and support the people whose work you enjoy.
+It also stands on [Blood](https://github.com/anomalyco/blood), [FFmpeg](https://ffmpeg.org), [smear](https://github.com/alecharmon/smear), [yt-dlp/ejs](https://github.com/yt-dlp/ejs), and the [Geist](https://github.com/vercel/geist-font) font. [THIRD-PARTY.md](THIRD-PARTY.md) has the full list with licenses.

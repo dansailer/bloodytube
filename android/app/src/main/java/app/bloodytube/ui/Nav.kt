@@ -41,12 +41,8 @@ object Nav {
     val musicTabs = listOf(Spot.MusicHome, Spot.MusicExplore, Spot.MusicLibrary, Spot.Downloads)
 
     var side by mutableStateOf(Side.Tube); private set
-    /** The side the app is going to; the same as [side] once the blood covers the screen. */
-    var heading by mutableStateOf(Side.Tube); private set
     /** True while the watch page or the disc page covers the app; false leaves the mini player. */
     var playerOpen by mutableStateOf(false)
-    /** Counts switches of side, so the crossing plays once for each. */
-    var crossings by mutableIntStateOf(0); private set
     /** Goes up when the tab already open is pressed again: scroll its list to the top. */
     var toTop by mutableIntStateOf(0); private set
 
@@ -58,7 +54,7 @@ object Nav {
     /** The pages on the bar of the side that is open. */
     val tabs: List<Spot> get() = if (side == Side.Tube) tubeTabs else musicTabs
 
-    fun start() { side = if (Settings.startOnMusic.value) Side.Music else Side.Tube; heading = side }
+    fun start() { side = if (Settings.startOnMusic.value) Side.Music else Side.Tube }
     fun go(spot: Spot) { if (here != spot) stacks[side] = stack + spot; playerOpen = false }
     /** Replaces the page on top, e.g. the search page by its results. */
     fun instead(spot: Spot) { stacks[side] = stack.dropLast(1).ifEmpty { listOf(tab) }.let { if (stack.size == 1) listOf(tab, spot) else it + spot } }
@@ -73,15 +69,8 @@ object Nav {
         return false
     }
     fun cross() {
-        if (heading != side) return
-        heading = if (side == Side.Tube) Side.Music else Side.Tube
-        crossings++
-    }
-    /** Called by the crossing once the screen is covered. */
-    fun arrive() {
-        if (heading == side) return
         playerOpen = false
-        side = heading
+        side = if (side == Side.Tube) Side.Music else Side.Tube
         Play.swap(side)
     }
 }

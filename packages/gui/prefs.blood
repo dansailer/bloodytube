@@ -26,7 +26,6 @@ pub struct Prefs {
     pub download_height: u64 = 1080
     pub use_video_chip: bool = true
     pub low_memory: bool = false
-    pub blood_effects: bool = true
     pub check_updates: bool = false
     pub ytdlp_fallback: bool = false
     pub ytdlp_path: str = ""

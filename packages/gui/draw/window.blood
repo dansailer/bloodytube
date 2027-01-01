@@ -12,7 +12,6 @@ pub fn draw(mut v: ui.View<Msg>, look: Covers, s: State) {
         if s.tube.on { draw_tube_pages(mut v, look, s) } else { draw_music_pages(mut v, look, s, risen) }
         draw_hints(mut v, look, s)
         draw_aside(mut v, look, s)
-        draw_curtain(mut v, s)
         if s.core.palette is .Some(p) { draw_palette(mut v, look, s, p) }
         draw_toast(mut v, s)
         bind_keys(mut v, s)
@@ -30,7 +29,6 @@ priv fn draw_tube_pages(mut v: ui.View<Msg>, look: Covers, s: State) {
     }
     draw_tube(mut v, look, s)
     draw_shared_head(mut v, look, s)
-    if !s.laid_out() { draw_nav_blood(mut v, look, s, s.guide_w()) }
     draw_mini(mut v, look, s)
     draw_over_player(mut v, look, s)
     draw_guide_tip(mut v, s)
@@ -45,7 +43,6 @@ priv fn draw_music_pages(mut v: ui.View<Msg>, look: Covers, s: State, risen: f32
         draw_room(mut v, look, s)
         draw_room_edge(mut v, look, s)
         draw_shared_head(mut v, look, s)
-        if !s.laid_out() { draw_nav_blood(mut v, look, s, s.side_w()) }
         draw_side_tip(mut v, s)
     }
     if risen > 0.0 { draw_stage(mut v, look, s, risen) }
@@ -64,7 +61,6 @@ priv fn draw_room(mut v: ui.View<Msg>, look: Covers, s: State) {
 }
 
 priv fn draw_room_edge(mut v: ui.View<Msg>, look: Covers, s: State) {
-    draw_edge(mut v, s)
     draw_grip(mut v, look, s)
 }
 

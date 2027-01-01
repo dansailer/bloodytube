@@ -6,10 +6,10 @@ test "settings: missing parts keep their usual value, wild ones are tamed and br
     assert p.tallest_video == 720 && p.window_width == 560 && p.skip_seconds == 10
     assert p.keys.video == "x" && p.keys.next == "n"
     assert read_prefs("not json") == .None
-    assert p.start_side == "youtube" && p.blood_effects && !p.check_updates
+    assert p.start_side == "youtube" && !p.check_updates
     let .Some(odd) = read_prefs("{\"start_side\":\"radio\"}") else { assert false; return }
     let .Some(songs) = read_prefs("{\"start_side\":\"music\",\"blood_effects\":false}") else { assert false; return }
-    assert odd.start_side == "youtube" && songs.start_side == "music" && !songs.blood_effects
+    assert odd.start_side == "youtube" && songs.start_side == "music"
 }
 
 test "settings: a first start writes the file and the next one reads it" {

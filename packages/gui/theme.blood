@@ -1,6 +1,5 @@
 namespace gui
 
-pub const TITLES: u8 = 16
 pub const REGULAR: u8 = 17
 pub const MEDIUM: u8 = 18
 pub const HALF: u8 = 19
@@ -20,7 +19,6 @@ pub const DEFAULT_TINT: u32 = 0x4a0d18
 
 pub fn font_table() -> Vec<(u8, u8, str)> {
     [
-        (TITLES, 3u8, "gothic-title"),
         (REGULAR, 0u8, "geist-regular"),
         (MEDIUM, 1u8, "geist-medium"),
         (HALF, 2u8, "geist-half"),

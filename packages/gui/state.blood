@@ -16,7 +16,6 @@ pub enum Msg {
     GripSide(f32),
     LetSide(f32),
     Frame,
-    Drip,
     Fold,
     Home,
     Ask(str),

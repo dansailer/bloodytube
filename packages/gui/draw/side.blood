@@ -85,25 +85,6 @@ priv fn find_tip(mut v: ui.View<Msg>, s: State) -> Option<(str, f32)> {
     .None
 }
 
-priv fn State.way_low(s: State) -> Option<(f32, Entry)> {
-    let list = ways(s)
-    for i in 0..list.len() { if list[i].on { return .Some((s.nav_top() + i.to_f32() * (NAV_ROW + NAV_GAP), list[i].clone())) } }
-    .None
-}
-
-fn draw_nav_blood(mut v: ui.View<Msg>, look: Covers, s: State, w: f32) {
-    if !s.drips() || s.flow.cross.moving() { return }
-    let found = if s.tube.on { s.guide_low() } else { s.way_low() }
-    let .Some((y, e)) = found else { return }
-    v.stack("nav-blood", ui.Box { w: px(w), h: px(y + NAV_ROW + NAV_REACH) }) { v =>
-        v.decorative()
-        put(mut v, "at", SIDE_EDGE, y, w - SIDE_EDGE * 2.0, NAV_ROW + NAV_REACH) { v => drip_box(mut v, w - SIDE_EDGE * 2.0, NAV_ROW, 8.0, 3.0, s.wet.ms) }
-        put(mut v, "over", SIDE_EDGE, y, w - SIDE_EDGE * 2.0, NAV_ROW) { v =>
-            v.row("in", ui.Box { h: .Fill, align: .Center }) { v => draw_entry_words(mut v, look, e, if s.tube.on { if s.guide_small() { 0.0 } else { 1.0 } } else { s.side_open() }) }
-        }
-    }
-}
-
 fn draw_side_tip(mut v: ui.View<Msg>, s: State) {
     if s.side_open() > 0.0 || s.flow.side_x > 0.0 { return }
     let .Some((label, y)) = find_tip(mut v, s) else { return }

@@ -60,7 +60,6 @@ priv fn start_scene(mut s: State) {
     on(mut s, .Tube(.Switch), mut ui.Cmds.new<Msg>())
     on(mut s, .Tube(.Switch), mut ui.Cmds.new<Msg>())
     on(mut s, .Tube(.Press), mut ui.Cmds.new<Msg>())
-    s.flow.age = 0.3
     s.flow.time = 0.3
 }
 

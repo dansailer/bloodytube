@@ -1,94 +1,13 @@
 namespace gui
 
+const TAU: f32 = 6.2831853
+fn at(x: f32, y: f32) -> ui.canvas.Pt { ui.canvas.Pt.new(x, y) }
+
+fn round_line(width: f32, color: ui.Color) -> ui.canvas.StrokeStyle {
+    ui.canvas.StrokeStyle { width, ink: color, caps: ui.CAP_ROUND }
+}
+
 const MARK_W: f32 = 34.0
-priv const GORE: u32 = 0x65071a
-priv const HEM_STEP: f32 = 3.0
-priv const SHEET_KNOTS: u64 = 48
-
-@derive(Copy)
-struct Roof { w: f32, h: f32, round: f32, reach: f32, seed: f32, lanes: u64 }
-
-priv fn Roof.top(p: Roof, x: f32) -> f32 {
-    let d = std.f32.max(p.round - x, x - (p.w - p.round))
-    if d <= 0.0 { return 0.0 }
-    p.round - std.f32.sqrt(std.f32.max(p.round * p.round - d * d, 0.0))
-}
-
-priv fn Roof.shade(p: Roof, y: f32, alpha: f32) -> ui.Color {
-    mix(ink(GORE), ink(BLOOD), std.f32.clamp((y - p.h + 5.0) / 6.0, 0.0, 1.0)).with_alpha(alpha)
-}
-
-priv fn Roof.lane(p: Roof, i: u64) -> f32 {
-    let room = p.w - p.round * 1.1
-    p.round * 0.55 + (i.to_f32() + 0.2 + 0.6 * chance(i.to_f32(), p.seed)) * room / p.lanes.to_f32()
-}
-
-fn drip_turn(ms: u64, i: u64, seed: f32) -> f32 {
-    let long = 2700 + (chance(i.to_f32(), seed + 4.0) * 3300.0).to_u64()
-    let late = (chance(i.to_f32(), seed + 7.0) * 6000.0).to_u64()
-    ((ms + late) % long).to_f32() / long.to_f32()
-}
-
-priv fn part(u: f32, from: f32, to: f32) -> f32 { std.f32.clamp((u - from) / (to - from), 0.0, 1.0) }
-
-priv fn soft(q: f32) -> f32 { q * q * (3.0 - 2.0 * q) }
-
-priv fn Roof.hem(p: Roof, x: f32, sway: f32) -> f32 {
-    let wave = 0.5 + 0.3 * std.f32.sin(x * 0.42 + p.seed * 5.0) + 0.2 * std.f32.sin(x * 0.23 + p.seed + sway)
-    let near = std.f32.clamp(std.f32.min(x, p.w - x) / 7.0, 0.0, 1.0)
-    p.top(x) + (1.2 + std.f32.min(p.h * 0.2, 6.0) * wave) * near
-}
-
-priv fn draw_hem(mut c: ui.canvas.Ctx, p: Roof, ms: u64) {
-    let count = (p.w / HEM_STEP).to_u64()
-    let sway = (ms % 6283).to_f32() / 1000.0
-    let step = p.w / count.to_f32()
-    for k in 0..count {
-        let (x, z) = (k.to_f32() * step, (k + 1).to_f32() * step)
-        let (a, b, y, w) = (at(x, p.top(x)), at(z, p.top(z)), at(x, p.hem(x, sway)), at(z, p.hem(z, sway)))
-        let dark = ink(GORE)
-        c.tri(a, b, y, dark, dark, dark, ui.engine.TRI_SHARP_BC | ui.engine.TRI_SHARP_CA)
-        c.tri(b, w, y, dark, dark, dark, ui.engine.TRI_SHARP_AB | ui.engine.TRI_SHARP_CA)
-    }
-}
-
-priv fn draw_strand(mut c: ui.canvas.Ctx, p: Roof, i: u64, u: f32) -> f32 {
-    let x = p.lane(i)
-    let top = p.top(x) + 1.0
-    let wide = 2.6 + 1.6 * chance(i.to_f32(), p.seed + 1.0)
-    let hang = p.h * (0.22 + 0.3 * chance(i.to_f32(), p.seed + 5.0))
-    let grown = soft(part(u, 0.0, 0.42)) * hang + part(u, 0.42, 0.52) * 4.0
-    let low = top + grown * (1.0 - soft(part(u, 0.52, 0.8)))
-    c.line(at(x, top), at(x, low), round_line(wide * 0.8, p.shade(low, 1.0)))
-    if u < 0.52 {
-        let bead = wide * (0.8 + 0.6 * part(u, 0.1, 0.5))
-        c.line(at(x, low - 0.6), at(x, low + 0.6), round_line(bead, p.shade(low, 1.0)))
-        c.line(at(x - bead * 0.2, low - 1.0), at(x - bead * 0.2, low), round_line(0.8, ink_a(0xffb3bd, 0.7 * part(u, 0.15, 0.4))))
-    }
-    top + hang + 4.0
-}
-
-priv fn draw_falling(mut c: ui.canvas.Ctx, p: Roof, i: u64, u: f32, from: f32) {
-    let q = part(u, 0.52, 0.86)
-    if q <= 0.0 || q >= 1.0 { return }
-    let y = from + (q * 0.2 + q * q * 0.8) * (p.h + p.reach - 3.0 - from)
-    let alpha = 1.0 - soft(part(q, 0.6, 1.0))
-    let wide = 3.0 + 1.6 * chance(i.to_f32(), p.seed + 1.0)
-    let tail = 1.5 + 7.0 * q
-    c.line(at(p.lane(i), y - tail), at(p.lane(i), y), round_line(wide * 0.45, p.shade(y, alpha)))
-    c.line(at(p.lane(i), y - 0.8), at(p.lane(i), y + 0.4), round_line(wide, p.shade(y, alpha)))
-}
-
-fn drip_down(mut v: ui.View<Msg>, key: str, p: Roof, ms: u64) {
-    v.canvas_static(key, ui.Size { w: p.w, h: p.h + p.reach }) { mut c =>
-        draw_hem(mut c, p, ms)
-        for i in 0..p.lanes {
-            let u = drip_turn(ms, i, p.seed)
-            let from = draw_strand(mut c, p, i, u)
-            draw_falling(mut c, p, i, u, from)
-        }
-    }
-}
 
 priv fn point_of(mut c: ui.canvas.Ctx, mid: ui.canvas.Pt, r: f32, color: ui.Color) {
     let (a, b, z) = (at(mid.x - r * 0.62, mid.y - r), at(mid.x + r * 1.08, mid.y), at(mid.x - r * 0.62, mid.y + r))
@@ -100,22 +19,17 @@ priv fn point_of(mut c: ui.canvas.Ctx, mid: ui.canvas.Pt, r: f32, color: ui.Colo
 }
 
 @derive(Copy)
-struct Mark { tube: bool, tall: f32, face: ui.Color, sign: ui.Color, ms: Option<u64> = .None }
+struct Mark { tube: bool, tall: f32, face: ui.Color, sign: ui.Color }
 
-fn Mark.wide(m: Mark) -> f32 { if m.tube { std.f32.round(m.tall * 1.42) } else { m.tall } }
-
-priv fn Mark.roof(m: Mark) -> Roof {
-    Roof { w: m.wide(), h: m.tall, round: if m.tube { m.tall * 0.28 } else { m.tall * 0.5 }, reach: 20.0, seed: if m.tube { 2.0 } else { 6.0 }, lanes: 3 }
-}
+fn Mark.wide(m: Mark) -> f32 { m.tall }
 
 fn draw_mark(mut v: ui.View<Msg>, key: str, m: Mark) {
-    let (w, h) = (m.wide(), m.tall)
-    v.stack(key, ui.Box { w: px(w), h: px(h + if m.ms is .Some(_) { 20.0 } else { 0.0 }) }) { v =>
+    let h = m.tall
+    v.stack(key, ui.Box { w: px(h), h: px(h) }) { v =>
         v.decorative()
-        v.rect("face", ui.Box { w: px(w), h: px(h), style: v.style(ui.Style { radius: m.roof().round, bg: .Some(m.face) }) })
-        if m.ms is .Some(ms) { drip_down(mut v, "blood", m.roof(), ms) }
-        v.canvas_static("sign", ui.Size { w, h }) { mut c =>
-            let mid = at(w * 0.5, h * 0.5)
+        v.rect("face", ui.Box { w: px(h), h: px(h), style: v.style(ui.Style { radius: h * 0.24, bg: .Some(m.face) }) })
+        v.canvas_static("sign", ui.Size { w: h, h }) { mut c =>
+            let mid = at(h * 0.5, h * 0.5)
             if !m.tube { c.arc(mid, h * 0.33, 0.0, TAU, round_line(std.f32.max(h * 0.05, 1.1), m.sign)) }
             point_of(mut c, mid, h * if m.tube { 0.2 } else { 0.13 }, m.sign)
         }
@@ -155,7 +69,6 @@ priv fn draw_knob(mut v: ui.View<Msg>, s: State, at_x: f32) {
         v.decorative()
         v.stack("k", ui.Box { w: px(w), h: px(h + 28.0) }) { v =>
             v.rect("face", ui.Box { h: px(h), style: v.style(ui.Style { corners: .Capsule, bg: .Some(ink(BLOOD)) }) })
-            drip_down(mut v, "blood", Roof { w, h, round: h * 0.5, reach: 28.0, seed: 1.0, lanes: (w / 15.0).to_u64() }, s.wet.ms)
         }
     }
 }
@@ -169,51 +82,6 @@ fn draw_switch(mut v: ui.View<Msg>, s: State) {
         v.row("both", ui.Box { h: px(SWITCH_TALL), align: .Center, pad: ui.Insets.xy(3.0, 0.0) }) { v =>
             draw_segment(mut v, s, true, lit)
             draw_segment(mut v, s, false, 1.0 - lit)
-        }
-    }
-}
-
-priv fn curtain_low(x: f32, deep: f32, q: f32) -> f32 {
-    let wave = 0.55 + 0.25 * std.f32.sin(x * 0.011 + 1.0) + 0.2 * std.f32.sin(x * 0.029 + 4.0)
-    std.f32.max(q * deep * 0.62 * wave, 0.0)
-}
-
-priv fn hang_sheet(mut c: ui.canvas.Ctx, w: f32, deep: f32, q: f32, fade: f32) {
-    let step = w / SHEET_KNOTS.to_f32()
-    let top = ink_a(BLOOD, fade * fade)
-    let low = ink_a(BLOOD, fade)
-    for k in 0..SHEET_KNOTS {
-        let (x, z) = (k.to_f32() * step, (k + 1).to_f32() * step)
-        let (a, b) = (at(x, curtain_low(x, deep, q)), at(z, curtain_low(z, deep, q)))
-        c.tri(at(x, 0.0), at(z, 0.0), a, top, top, low, ui.engine.TRI_SHARP_BC | ui.engine.TRI_SHARP_CA)
-        c.tri(at(z, 0.0), b, a, top, low, low, ui.engine.TRI_SHARP_AB | ui.engine.TRI_SHARP_CA)
-    }
-}
-
-priv fn hang_runs(mut c: ui.canvas.Ctx, w: f32, deep: f32, q: f32, fade: f32) {
-    let lanes = std.num.clamp((w / 26.0).to_u64(), 12, 80)
-    let step = w / lanes.to_f32()
-    for i in 0..lanes {
-        let k = i.to_f32()
-        let x = (k + 0.2 + 0.6 * chance(k, 2.0)) * step
-        let wide = 5.0 + 9.0 * chance(k, 6.0)
-        let from = curtain_low(x, deep, q) + wide * 0.35
-        let low = from + soft(q) * deep * 0.42 * chance(k, 8.0) * (0.4 + 0.6 * chance(k, 9.0))
-        c.line(at(x, from), at(x, low), round_line(wide, ink_a(BLOOD, fade)))
-        c.line(at(x - wide * 0.2, low - wide), at(x - wide * 0.2, low - 1.0), round_line(1.5, ink_a(0xffb3bd, 0.6 * fade * q)))
-    }
-}
-
-fn draw_curtain(mut v: ui.View<Msg>, s: State) {
-    let q = s.crossed()
-    if q >= 0.995 { return }
-    let deep = std.f32.round(s.h * 0.4)
-    let fade = 1.0 - soft(part(q, 0.5, 1.0))
-    v.stack("curtain", ui.Box { w: px(s.w), h: px(deep), style: v.style(ui.Style { clip_children: true }) }) { v =>
-        v.decorative()
-        v.canvas_static("c", ui.Size { w: s.w, h: deep }) { mut c =>
-            hang_runs(mut c, s.w, deep, q, fade)
-            hang_sheet(mut c, s.w, deep, q, fade)
         }
     }
 }

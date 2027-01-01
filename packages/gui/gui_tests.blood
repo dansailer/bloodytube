@@ -541,7 +541,7 @@ test "the likes desk loads every page, sends hearts between pages and reports a 
 
 priv fn rest(mut s: State) { for _ in 0u64..600 { s.step_flow(0.016) } }
 
-test "pressing play pours blood that waits for the sound and then runs off" {
+test "pressing play marks the item while it waits for the sound" {
     provide { std.sys.Host } {
         let s = demo_state("fixtures")
         let cmds = ui.Cmds.new<Msg>()
@@ -584,7 +584,6 @@ test "the sidebar edge can be dragged, keeps its width and folds when pushed far
         b.send(.Down { x: 272.0, y: 500.0 })
         b.send(.Move { x: 340.0, y: 500.0 })
         assert(b.state.side_w() == 340.0)
-        assert(b.state.flow.surge > 0.5)
         b.send(.Up { x: 340.0, y: 500.0 })
         rest(mut b.state)
         assert(!b.state.flow.busy())
@@ -603,7 +602,6 @@ test "folding the sidebar slides instead of jumping" {
         assert(s.side_w() == 272.0)
         for _ in 0u64..8 { s.step_flow(0.016) }
         assert(s.side_w() < 272.0 && s.side_w() > SIDE_SMALL)
-        assert(s.flow.surge > 0.3)
         rest(mut s)
         assert(s.side_w() == SIDE_SMALL && !s.flow.busy())
     }

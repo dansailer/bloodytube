@@ -133,7 +133,6 @@ fn draw_follow(mut v: ui.View<Msg>, s: State, x: core.Video) {
     let w = std.f32.round(text_w("Subscribe", 14.5) * 1.05 + 36.0)
     v.stack("follow", ui.Box { w: px(w), h: px(FOLLOW_H) }) { v =>
         unseen(mut v, "b", "Subscribe", capsule(BLOOD, 0xc90f29), .Tube(.Follow(x.clone())))
-        if s.drips() { v.stack("wet", ui.Box { w: px(w), h: px(FOLLOW_H) }) { v => v.decorative(); drip_box(mut v, w, FOLLOW_H, FOLLOW_H * 0.5, 5.0, s.wet.ms) } }
         v.row("in", ui.Box { h: .Fill, align: .Center }) { v =>
             v.decorative()
             v.text_box("t", "Subscribe", .Fill, px(21.0), v.style(ui.Style { color: .Some(ink(0xffffff)), font: ui.Font.aligned(14.5, HALF, .Center) }))

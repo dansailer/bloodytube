@@ -150,10 +150,8 @@ private fun OneShort(v: Video, here: Boolean, now: Now, pad: PaddingValues) {
         Liked(item, held.watch, now, mine, hold)
         Box(Modifier.graphicsLayer { alpha = quiet }.align(Alignment.BottomCenter).fillMaxWidth().fillMaxHeight(0.45f).background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.75f)))))
         Row(Modifier.align(Alignment.BottomCenter).graphicsLayer { alpha = quiet }.fillMaxWidth().padding(pad).padding(start = 14.dp, end = 8.dp, bottom = 12.dp), Arrangement.spacedBy(10.dp), Alignment.Bottom) {
-            CompositionLocalProvider(LocalBleeds provides here) {
-                About(v, held.watch, now.trouble.takeIf { mine }.orEmpty(), Modifier.weight(1f), tell)
-                Buttons(item, held, tell, talk)
-            }
+            About(v, held.watch, now.trouble.takeIf { mine }.orEmpty(), Modifier.weight(1f), tell)
+            Buttons(item, held, tell, talk)
         }
         if (mine) Line(now, hold, Modifier.align(Alignment.BottomCenter).padding(pad))
         if (hold.fast) FastSign(Modifier.align(Alignment.TopCenter))

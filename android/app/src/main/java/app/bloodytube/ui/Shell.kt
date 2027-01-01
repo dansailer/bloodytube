@@ -111,7 +111,6 @@ private fun Whole(held: SaveableStateHolder) {
         AnimatedVisibility(Nav.playerOpen && mini, Modifier.align(Alignment.BottomCenter), slideInVertically(tween(320)) { it }, slideOutVertically(tween(260)) { it }) {
             if (Nav.side == Side.Tube) WatchPage() else NowPage()
         }
-        Crossing()
         UpdateHost(quiet = Nav.playerOpen || Nav.here == Spot.Shorts || Nav.here == Spot.SignIn)
     }
 }

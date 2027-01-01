@@ -74,7 +74,7 @@ fun FollowButton(channel: Video, modifier: Modifier = Modifier) {
         }
     }
     val busy = channel.id in asking
-    Box(modifier.press(sink = 0.98f) { if (!busy) press() }) { FollowPlate(on, channel.id, 4f, 46.dp, Modifier.fillMaxWidth()) }
+    Box(modifier.press(sink = 0.98f) { if (!busy) press() }) { FollowPlate(on, channel.id, 46.dp, Modifier.fillMaxWidth()) }
 }
 
 /** Gives [content] a way to open the three-dot menu of a video. One sheet serves the whole page. */

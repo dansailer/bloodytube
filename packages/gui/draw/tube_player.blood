@@ -42,7 +42,6 @@ priv fn draw_player_picture(mut v: ui.View<Msg>, look: Covers, s: State, w: f32,
     if live && s.tube.pip { return draw_pip_plate(mut v, look) }
     let moving = live && s.has_picture()
     if moving { draw_fitted_film(mut v, s, w, h) } else { draw_poster(mut v, look, s, w, h) }
-    pour_over(mut v, s, FILM_SPOT, w, h, radius, (w * 0.5, h * 0.5))
     if !moving { v.col("wait", ui.Box { h: .Fill, align: .Center, justify: .Center }) { v => draw_player_wait(mut v, look, s) } }
 }
 
