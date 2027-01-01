@@ -1,0 +1,32 @@
+namespace gui
+
+test "menus: facts reflect account state" {
+    let s = State {}
+    s.core.account = .Off
+    assert menu_facts(s).account == ACC_OFF
+    s.core.account = .Out
+    assert menu_facts(s).account == ACC_OUT
+    s.core.account = .Waiting
+    assert menu_facts(s).account == ACC_WAITING
+    s.core.account = .In
+    assert menu_facts(s).account == ACC_IN
+}
+
+test "menus: orders map to expected messages and sheets close on Escape" {
+    assert menu_msg(MenuOrder { kind: MENU_SETTINGS }) == .Some(.OpenSheet(.Settings))
+    assert menu_msg(MenuOrder { kind: MENU_ACCOUNT }) == .Some(.Account)
+    assert menu_msg(MenuOrder { kind: MENU_HELP_KEYS }) == .Some(.OpenSheet(.Shortcuts))
+    assert menu_msg(MenuOrder { kind: MENU_HELP_LICENSES }) == .Some(.OpenSheet(.Licenses))
+    assert menu_msg(MenuOrder { kind: MENU_NONE }) == .None
+    let s = State {}
+    let cmds = ui.Cmds.new<Msg>()
+    on(mut s, .OpenSheet(.Shortcuts), mut cmds)
+    assert s.sheet == .Shortcuts
+    on(mut s, .Escape, mut cmds)
+    assert s.sheet == .None
+    s.tube.on = true
+    on(mut s, .OpenSheet(.Settings), mut cmds)
+    assert s.sheet == .Settings
+    on(mut s, .Escape, mut cmds)
+    assert s.sheet == .None
+}
