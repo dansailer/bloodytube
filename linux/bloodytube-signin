@@ -1,10 +1,40 @@
 #!/usr/bin/python3 -I
 import ctypes, os, signal, sys
+import re
 from urllib.parse import urlsplit
 
 START = ("https://accounts.google.com/ServiceLogin?service=youtube"
          "&continue=https%3A%2F%2Fmusic.youtube.com%2F")
 HOME = os.path.dirname(os.path.realpath(__file__))
+# Same rule as the Android sign-in (SignIn.kt): https on Google's or YouTube's own hosts.
+GOOGLE_HOSTS = ("google.com", "youtube.com", "gstatic.com", "googleusercontent.com")
+NATIONAL = re.compile(r"(.+\.)?google\.((com|co)\.)?[a-z]{2}")
+# Google hosts that show pages other people made, where a password must never be typed.
+NOT_GOOGLES_OWN = ("googleusercontent.com", "sites.google.com", "script.google.com", "docs.google.com")
+
+
+def host_in(host, domain):
+    return host == domain or host.endswith("." + domain)
+
+
+def is_google(uri):
+    parts = urlsplit(uri or "")
+    host = (parts.hostname or "").lower()
+    if parts.scheme != "https" or not host:
+        return False
+    return any(host_in(host, d) for d in GOOGLE_HOSTS) or NATIONAL.fullmatch(host) is not None
+
+
+def may_fill(uri):
+    host = (urlsplit(uri or "").hostname or "").lower()
+    return is_google(uri) and not any(host_in(host, d) for d in NOT_GOOGLES_OWN)
+
+
+def may_open(uri):
+    # Frames may also start empty; the main frame is checked again once it has loaded.
+    return uri == "about:blank" or may_fill(uri)
+
+
 BROKEN = (ImportError, ValueError, RuntimeError)
 
 
@@ -96,15 +126,38 @@ def ask_google():
     def load_changed(view, event):
         host = urlsplit(view.get_uri() or "").hostname or ""
         bar.set_subtitle(host)
+        if event == WebKit2.LoadEvent.COMMITTED and view.get_uri() not in (None, "", "about:blank") \
+                and not may_fill(view.get_uri()):
+            view.stop_loading()
+            bar.set_subtitle(f"{host or 'That page'} is not part of signing in")
+            return
         if event == WebKit2.LoadEvent.FINISHED and host == "music.youtube.com":
             context.get_cookie_manager().get_cookies("https://music.youtube.com/", None, got_cookies)
 
     def new_window(view, action):
-        view.load_request(action.get_request())
+        uri = action.get_request().get_uri() or ""
+        if may_fill(uri):
+            view.load_request(action.get_request())
+        else:
+            bar.set_subtitle(f"{urlsplit(uri).hostname or 'That link'} is not part of signing in")
         return None
+
+    def decide_policy(view, decision, kind):
+        if kind not in (WebKit2.PolicyDecisionType.NAVIGATION_ACTION,
+                        WebKit2.PolicyDecisionType.NEW_WINDOW_ACTION):
+            return False
+        action = decision.get_navigation_action()
+        uri = action.get_request().get_uri() or ""
+        if may_open(uri):
+            return False
+        decision.ignore()
+        if kind == WebKit2.PolicyDecisionType.NEW_WINDOW_ACTION or action.is_user_gesture():
+            bar.set_subtitle(f"{urlsplit(uri).hostname or 'That link'} is not part of signing in")
+        return True
 
     web.connect("load-changed", load_changed)
     web.connect("create", new_window)
+    web.connect("decide-policy", decide_policy)
     web.load_uri(START)
     Gtk.main()
     return found[0] if found else None

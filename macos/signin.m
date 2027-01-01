@@ -87,6 +87,35 @@ static NSString *session_from(NSArray<NSHTTPCookie *> *cookies) {
     return signed_in ? [pairs componentsJoinedByString:@"; "] : nil;
 }
 
+static BOOL host_in(NSString *host, NSString *domain) {
+    return [host isEqualToString:domain] || [host hasSuffix:[@"." stringByAppendingString:domain]];
+}
+
+// Same rule as the Android sign-in (SignIn.kt): https on Google's or YouTube's own hosts.
+static BOOL is_google(NSURL *url) {
+    if (![url.scheme.lowercaseString isEqualToString:@"https"]) return NO;
+    NSString *host = url.host.lowercaseString;
+    if (!host.length) return NO;
+    for (NSString *domain in @[@"google.com", @"youtube.com", @"gstatic.com", @"googleusercontent.com"])
+        if (host_in(host, domain)) return YES;
+    NSString *national = @"^(.+\\.)?google\\.((com|co)\\.)?[a-z]{2}$";
+    return [host rangeOfString:national options:NSRegularExpressionSearch].location != NSNotFound;
+}
+
+// Google hosts that show pages other people made, where a password must never be typed.
+static BOOL may_fill(NSURL *url) {
+    if (!is_google(url)) return NO;
+    NSString *host = url.host.lowercaseString;
+    for (NSString *domain in @[@"googleusercontent.com", @"sites.google.com", @"script.google.com", @"docs.google.com"])
+        if (host_in(host, domain)) return NO;
+    return YES;
+}
+
+static BOOL may_open(NSURL *url, BOOL main_frame) {
+    if (!main_frame && [url.absoluteString isEqualToString:@"about:blank"]) return YES;
+    return main_frame ? may_fill(url) : is_google(url);
+}
+
 @interface SignIn : NSObject <NSApplicationDelegate, NSWindowDelegate, WKNavigationDelegate, WKUIDelegate>
 @property(nonatomic) NSWindow *window;
 @property(nonatomic) WKWebView *web;
@@ -161,10 +190,6 @@ static NSString *session_from(NSArray<NSHTTPCookie *> *cookies) {
 
 - (NSApplicationTerminateReply)applicationShouldTerminate:(NSApplication *)app { exit(1); }
 
-- (void)webView:(WKWebView *)web didCommitNavigation:(WKNavigation *)nav {
-    self.window.subtitle = web.URL.host ?: @"";
-}
-
 - (void)webView:(WKWebView *)web didFinishNavigation:(WKNavigation *)nav {
     if (![web.URL.host isEqualToString:@"music.youtube.com"]) return;
     [web.configuration.websiteDataStore.httpCookieStore getAllCookies:^(NSArray<NSHTTPCookie *> *cookies) {
@@ -180,8 +205,29 @@ static NSString *session_from(NSArray<NSHTTPCookie *> *cookies) {
     self.window.subtitle = error.localizedDescription;
 }
 
+- (void)webView:(WKWebView *)web decidePolicyForNavigationAction:(WKNavigationAction *)action decisionHandler:(void (^)(WKNavigationActionPolicy))decisionHandler {
+    BOOL main_frame = !action.targetFrame || action.targetFrame.isMainFrame;
+    if (may_open(action.request.URL, main_frame)) {
+        decisionHandler(WKNavigationActionPolicyAllow);
+        return;
+    }
+    if (main_frame) self.window.subtitle = [NSString stringWithFormat:@"%@ is not part of signing in", action.request.URL.host ?: @"That link"];
+    decisionHandler(WKNavigationActionPolicyCancel);
+}
+
+// A page that ends up elsewhere anyway, such as through a script, is left at once.
+- (void)webView:(WKWebView *)web didCommitNavigation:(WKNavigation *)nav {
+    self.window.subtitle = web.URL.host ?: @"";
+    if (web.URL && ![web.URL.absoluteString isEqualToString:@"about:blank"] && !may_fill(web.URL)) {
+        [web stopLoading];
+        self.window.subtitle = [NSString stringWithFormat:@"%@ is not part of signing in", web.URL.host ?: @"That page"];
+    }
+}
+
+// Pop-ups and window.open never get a window of their own; an allowed page opens in this one.
 - (WKWebView *)webView:(WKWebView *)web createWebViewWithConfiguration:(WKWebViewConfiguration *)config forNavigationAction:(WKNavigationAction *)action windowFeatures:(WKWindowFeatures *)features {
-    [web loadRequest:action.request];
+    if (may_fill(action.request.URL)) [web loadRequest:action.request];
+    else self.window.subtitle = [NSString stringWithFormat:@"%@ is not part of signing in", action.request.URL.host ?: @"That link"];
     return nil;
 }
 
