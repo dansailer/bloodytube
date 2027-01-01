@@ -2,7 +2,6 @@ namespace gui
 
 pub const POUR_S: f32 = 0.62
 pub const DRAIN_S: f32 = 0.95
-pub const EDGE_REACH: f32 = 84.0
 priv const HOLD_MOST_S: f32 = 15.0
 priv const SIDE_LEAST: f32 = 240.0
 priv const SIDE_MOST: f32 = 400.0
@@ -18,7 +17,6 @@ pub struct Flow {
     pub side_x: f32 = 0.0
     pub side_v: f32 = 0.0
     pub grip: bool = false
-    pub surge: f32 = 0.0
     pub spot: str = ""
     pub age: f32 = 0.0
     pub left: f32 = -1.0
@@ -65,7 +63,7 @@ priv fn Flow.stirs(f: Flow) -> bool { f.side_x > 0.0 || !f.spot.is_empty() || !f
 
 pub fn Flow.stamp(f: Flow) -> u64 {
     if !f.stirs() { return 0 }
-    stamp([bits(f.time), bits(f.surge), bits(f.age), bits(f.left), bits(f.side_x), bits(f.gap)])
+    stamp([bits(f.time), bits(f.age), bits(f.left), bits(f.side_x), bits(f.gap)])
 }
 
 pub fn State.start_slide(mut s: State, was: f32) {
@@ -76,11 +74,9 @@ pub fn State.start_slide(mut s: State, was: f32) {
 
 pub fn State.grip_side(mut s: State, x: f32) {
     let to = std.f32.clamp(x, SIDE_SMALL, SIDE_MOST)
-    let moved = (to - s.side_w()).abs()
     s.flow.grip = true
     s.flow.side_v = 0.0
     s.flow.side_x = to
-    s.flow.surge = std.f32.clamp(s.flow.surge + moved / 70.0, 0.0, 1.0)
 }
 
 pub fn State.drop_side(mut s: State, x: f32) {
@@ -91,13 +87,11 @@ pub fn State.drop_side(mut s: State, x: f32) {
 
 priv fn State.move_side(mut s: State, dt: f32) {
     if s.flow.side_x <= 0.0 { return }
-    s.flow.surge *= std.f32.exp(0.0 - dt * 2.4)
     if s.flow.grip { return }
     let goal = s.side_goal()
     let v = s.flow.side_v + ((goal - s.flow.side_x) * PULL - s.flow.side_v * DRAG) * dt
     s.flow.side_v = v
     s.flow.side_x = std.f32.clamp(s.flow.side_x + v * dt, SIDE_SMALL - 5.0, SIDE_MOST + 12.0)
-    s.flow.surge = std.f32.max(s.flow.surge, std.f32.min(v.abs() / 1000.0, 1.0))
     s.rest_side(goal)
 }
 
@@ -105,10 +99,7 @@ priv fn State.rest_side(mut s: State, goal: f32) {
     if (s.flow.side_x - goal).abs() > 0.3 || s.flow.side_v.abs() > 5.0 { return }
     s.flow.side_x = goal
     s.flow.side_v = 0.0
-    if s.flow.surge < 0.02 {
-        s.flow.side_x = 0.0
-        s.flow.surge = 0.0
-    }
+    s.flow.side_x = 0.0
 }
 
 priv fn State.move_spill(mut s: State, dt: f32) {

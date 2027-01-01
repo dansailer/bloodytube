@@ -61,7 +61,6 @@ priv fn draw_song_cell(mut v: ui.View<Msg>, look: Covers, s: State, j: u64, x: T
     let st = ui.Style { radius: 8.0, clip_children: true, bg: .Some(white(if over { 0.08 } else { 0.0 })) }
     v.stack_ix(j, ui.Box { w: px(w), h: px(ROW), style: v.style(st) }) { v =>
         v.on_click(x.tap(spot))
-        pour_over(mut v, s, spot, w, ROW, 8.0, (w - 30.0, ROW * 0.5))
         v.row("r", ui.Box { h: .Fill, gap: 12.0, align: .Center, pad: pad(6.0, 0.0, 12.0, 0.0) }) { v =>
             cover(mut v, look, "c", x.cover, x.title, 48.0, 6.0)
             v.col("w", ui.Box { gap: 0.0 }) { v =>
@@ -79,7 +78,6 @@ priv fn draw_tile(mut v: ui.View<Msg>, look: Covers, s: State, j: u64, x: Thing,
     v.stack_ix(j, ui.Box { w: px(w), h: px(64.0), style: v.style(st) }) { v =>
         v.on_click(x.tap(spot))
         v.row("a", ui.Box { h: .Fill }) { v => cover(mut v, look, "c", x.cover, x.title, 64.0, 0.0) }
-        pour_over(mut v, s, spot, w, 64.0, 8.0, (w - 30.0, 32.0))
         v.row("r", ui.Box { h: .Fill, gap: 12.0, align: .Center, pad: pad(76.0, 0.0, 12.0, 0.0) }) { v =>
             line(mut v, "t", x.title, .Fill, type_of(16.0, MEDIUM, if s.poured(spot) { TEXT } else { x.name_ink() }))
             draw_tile_end(mut v, look, s, x, spot, over)
@@ -102,7 +100,6 @@ priv fn draw_art(mut v: ui.View<Msg>, look: Covers, s: State, x: Thing, size: f3
     let round = x.corner(size)
     cover(mut v, look, "c", x.cover, x.title, size, round)
     if !over && !live { return }
-    pour_over(mut v, s, spot, size, size, round, (size - 32.0, size - 32.0))
     v.rect("dim", ui.Box { h: .Fill, style: v.style(ui.Style { radius: round, bg: .Some(ink_a(0x000000, if over { 0.28 } else { 0.0 })) }) })
     v.col("p", ui.Box { h: .Fill, align: .End, justify: .End, pad: ui.Insets.all(10.0) }) { v => round_play(mut v, look, "play", 44.0, s.button(spot, x.lit), x.press(spot)) }
 }

@@ -60,7 +60,7 @@ fun FloatBar(modifier: Modifier = Modifier) {
         key(Nav.side) {
             val at = tabs.indexOf(Nav.tab).coerceAtLeast(0)
             val place = remember { Animatable(at.toFloat()) }
-            BarBlood({ edge + (place.value + 0.5f) * each }, each, at, Modifier.matchParentSize())
+            BarSelection({ edge + (place.value + 0.5f) * each }, each, Modifier.matchParentSize())
             Row(Modifier.fillMaxSize().padding(horizontal = BAR_EDGE), verticalAlignment = Alignment.CenterVertically) {
                 Tabs(tabs, at, place, Modifier.weight(tabs.size.toFloat()))
                 AccountButton(Modifier.weight(1f))

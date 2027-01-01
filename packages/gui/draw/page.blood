@@ -95,7 +95,7 @@ priv fn draw_head(mut v: ui.View<Msg>, look: Covers, s: State, rows: Vec<u32>) {
 
 fn fit(mut v: ui.View<Msg>, text: str, w: f32) -> f32 {
     for size in [88.0f32, 78.0, 68.0, 58.0, 50.0, 42.0] {
-        if v.measure_text(text, ui.Font.sized(size, TITLES)) <= w { return size }
+        if v.measure_text(text, ui.Font.sized(size, BOLD)) <= w { return size }
     }
     34.0
 }
@@ -107,7 +107,6 @@ fn draw_hero(mut v: ui.View<Msg>, look: Covers, s: State, rows: Vec<u32>) {
             let st = ui.Style { radius: 10.0, bg: .Some(ink(0x120d0e)), shadow_blur: 40.0, shadow_dy: 14.0, shadow_alpha: 0.5 }
             v.stack("art", ui.Box { w: px(HERO_ART), h: px(HERO_ART), style: v.style(st) }) { v =>
                 cover(mut v, look, "c", hero.cover, hero.title, HERO_ART, 10.0)
-                pour_over(mut v, s, "hero", HERO_ART, HERO_ART, 10.0, (HERO_ART * 0.5, HERO_ART * 0.6))
             }
             draw_hero_words(mut v, s, hero, rows)
         }
@@ -119,7 +118,7 @@ priv fn draw_hero_words(mut v: ui.View<Msg>, s: State, hero: Hero, rows: Vec<u32
     let size = fit(mut v, hero.title, s.inner_w() - HERO_ART - 28.0)
     v.col("words", ui.Box { gap: 0.0, justify: .End }) { v =>
         line(mut v, "kind", hero.kind, .Fill, type_of(14.5, MEDIUM, 0xd9cfd0))
-        v.text_box("name", hero.title, .Fill, px(size * 1.24), v.style(type_of(size, TITLES, 0xffffff)))
+        v.text_box("name", hero.title, .Fill, px(size * 1.24), v.style(type_of(size, BOLD, 0xffffff)))
         v.describe_heading()
         if !hero.about.is_empty() { line(mut v, "about", hero.about, .Fill, type_of(14.5, REGULAR, 0xc4b9bb)) }
         v.spacer("s", .Fill, px(3.0))
@@ -140,7 +139,6 @@ priv fn draw_search_head(mut v: ui.View<Msg>, look: Covers, s: State, rows: Vec<
         v.stack("art", ui.Box { w: px(SEARCH_ART), h: px(SEARCH_ART), style: v.style(ui.Style { radius: 8.0, bg: .Some(white(0.07)) }) }) { v =>
             if hero.cover.is_empty() { return sign(mut v, look, "i", "search", SEARCH_ART, 28.0, FAINT) }
             cover(mut v, look, "c", hero.cover, hero.title, SEARCH_ART, 8.0)
-            pour_over(mut v, s, "hero", SEARCH_ART, SEARCH_ART, 8.0, (SEARCH_ART * 0.5, SEARCH_ART * 0.6))
         }
         if !rows.is_empty() { draw_start(mut v, look, s, rows, 40.0) }
         v.col("words", ui.Box { gap: 3.0 }) { v =>
@@ -187,7 +185,7 @@ priv fn draw_bare_head(mut v: ui.View<Msg>, look: Covers, s: State) {
     let (title, name, words) = s.bare_words()
     v.col("bare", ui.Box { h: .Fill, pad: pad(MARGIN, PAGE_TOP, MARGIN, 0.0) }) { v =>
         if !title.is_empty() {
-            v.text_box("t", title, .Fill, px(66.0), v.style(type_of(53.0, TITLES, 0xffffff)))
+            v.text_box("t", title, .Fill, px(66.0), v.style(type_of(53.0, BOLD, 0xffffff)))
             v.describe_heading()
         }
         v.col("in", ui.Box { h: .Fill, gap: 16.0, align: .Center, justify: .Center }) { v =>

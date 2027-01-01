@@ -129,7 +129,6 @@ fn tube_guide_scene(mut s: State, name: str, dir: str) needs { std.sys.Fs } {
 priv fn tube_look_scene(mut s: State, name: str, dir: str) needs { std.sys.Fs } {
     tube_scene(mut s, if name.starts_with("tube-watch") { "tube-watch" } else { "tube" }, dir)
     if name == "tube-small" { s.core.side_compact = true }
-    if name == "tube-watch-pour" { s.flow.age = 0.35; s.flow.time = 0.35 }
 }
 
 priv fn aside_scene(mut s: State, name: str, dir: str) needs { std.sys.Fs } {
@@ -339,24 +338,9 @@ priv fn drawer_scene(mut s: State, name: str, dir: str) needs { std.sys.Fs } {
     }
 }
 
-priv fn pour_shot(mut s: State, age: f32, left: f32) {
-    s.flow.spot = "rack/2/${s.shelf_thing(2, 1).key}"
-    s.flow.age = age
-    s.flow.left = left
-    s.flow.time = age
-    if left < 0.0 { s.core.play.status = .Loading }
-}
-
-priv fn slide_shot(mut s: State, at: f32, surge: f32) {
+priv fn slide_shot(mut s: State, at: f32) {
     s.flow.side_x = at
-    s.flow.surge = surge
     s.flow.time = 1.3
-}
-
-priv fn tile_shot(mut s: State, age: f32) {
-    s.flow.spot = "rack/0/${s.shelf_thing(0, 1).key}"
-    s.flow.age = age
-    s.flow.time = age
 }
 
 priv fn racks_shot(mut s: State) {
@@ -373,30 +357,11 @@ priv fn racks_scene(mut s: State, name: str) -> bool {
     true
 }
 
-priv fn hero_shot(mut s: State) {
-    s.core.page = .Playlist { idx: 0 }
-    s.flow.spot = "hero"
-    s.flow.age = 0.35
-    s.flow.time = 0.35
-}
-
-priv fn flow_scene(mut s: State, name: str) -> bool {
-    match name {
-        "pour1" => pour_shot(mut s, 0.16, -1.0)
-        "pour2" => pour_shot(mut s, 0.36, -1.0)
-        "pour3" => pour_shot(mut s, 1.2, -1.0)
-        "pour4" => pour_shot(mut s, 1.6, 0.36)
-        _ => return slide_scene(mut s, name)
-    }
-    true
-}
-
 priv fn slide_scene(mut s: State, name: str) -> bool {
     match name {
-        "hero" => hero_shot(mut s)
-        "tile" => tile_shot(mut s, 0.4)
-        "slide" => slide_shot(mut s, 180.0, 1.0)
-        "wide" => slide_shot(mut s, 350.0, 0.5)
+        "hero" => s.core.page = .Playlist { idx: 0 }
+        "slide" => slide_shot(mut s, 180.0)
+        "wide" => slide_shot(mut s, 350.0)
         _ => return racks_scene(mut s, name)
     }
     true
@@ -425,9 +390,9 @@ priv fn saves_scene(mut s: State, name: str, dir: str) needs { std.sys.Fs } {
 fn scene(name: str, wide: f32, dir: str) -> State needs { std.sys.Fs } {
     let s = demo_state(dir)
     s.w = wide
-    s.wet = Wet { seen: true, ms: 9_400 }
+    s.wet = Wet { seen: true }
     demo_playing(mut s, dir)
-    if flow_scene(mut s, name) { return s }
+    if slide_scene(mut s, name) { return s }
     if name.starts_with("tube-guide") { tube_guide_scene(mut s, name, dir); return s }
     if name.starts_with("player") { tube_scene(mut s, name, dir); return s }
     if name.starts_with("reels") { reels_scene(mut s, name, dir); return s }
@@ -436,7 +401,7 @@ fn scene(name: str, wide: f32, dir: str) -> State needs { std.sys.Fs } {
     if name == "tube-list" { list_scene(mut s, dir); return s }
     match name {
         "tube" | "tube-found" | "tube-channel" | "tube-watch" => tube_scene(mut s, name, dir)
-        "tube-small" | "tube-narrow" | "tube-watch-narrow" | "tube-watch-pour" => tube_look_scene(mut s, name, dir)
+        "tube-small" | "tube-narrow" | "tube-watch-narrow" => tube_look_scene(mut s, name, dir)
         "narrow" => {}
         "cross1" | "cross2" | "cross3" | "cross-back" | "cross-watch" => cross_scene(mut s, name, dir)
         "tube-mini" | "tube-mini-wait" | "tube-pip" | "pip" | "pip-over" | "pip-paused" | "pip-tall" => corner_scene(mut s, name, dir)
@@ -477,7 +442,6 @@ priv fn shoot_at(wide: f32, out: str, names: Vec<str>, fixtures: str, fonts: str
     defer look.close()
     for name in names {
         let s = scene(name.split("@")[0], wide, fixtures)
-        s.wet.ms = 41_300
         sample_film(mut sh, s, fixtures)
         let path = "$out/$name.png"
         let done = if name.starts_with("pip") { shoot_float(mut look, s, fixtures, fonts, path) } else { shoot(mut sh, mut look, s, .Main, fixtures, path) }

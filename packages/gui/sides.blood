@@ -2,7 +2,6 @@ namespace gui
 
 pub const SLIDE: f32 = 24.0
 pub const SWITCH_TALL: f32 = 38.0
-pub const DRIP_MS: i64 = 42
 priv const PAGE_PULL: f32 = 430.0
 priv const PAGE_DRAG: f32 = 41.5
 priv const KNOB_PULL: f32 = 420.0
@@ -16,7 +15,7 @@ pub struct Lag { pub x: f32 = 0.0, pub v: f32 = 0.0 }
 pub struct Cross { pub page: Lag = Lag {}, pub knob: Lag = Lag {} }
 
 @derive(Copy)
-pub struct Wet { pub ticking: bool = false, pub ms: u64 = 0, pub seen: bool = true }
+pub struct Wet { pub seen: bool = true }
 
 priv fn Lag.step(mut a: Lag, dt: f32, pull: f32, drag: f32) {
     a.v -= (a.x * pull + a.v * drag) * dt
@@ -50,8 +49,6 @@ pub fn State.music_shown(s: State) -> f32 { std.f32.max(1.0 - s.side_at() * 2.0,
 
 pub fn State.tube_shown(s: State) -> f32 { std.f32.max(s.side_at() * 2.0 - 1.0, 0.0) }
 
-pub fn State.crossed(s: State) -> f32 { 1.0 - std.f32.clamp(s.flow.cross.page.x.abs(), 0.0, 1.0) }
-
 pub fn between(a: f32, b: f32, t: f32) -> f32 { a + (b - a) * t }
 
 pub fn State.column_w(s: State) -> f32 { between(s.side_w(), s.guide_w(), s.side_at()) }
@@ -61,21 +58,6 @@ pub fn State.column_open(s: State) -> f32 { between(s.side_docked(), flag(!s.gui
 pub fn State.tight(s: State) -> bool { s.w < SWITCH_WIDE }
 
 pub fn State.head_shown(s: State) -> bool { !(s.tube.on && s.film.broad) }
-
-pub fn State.drips(s: State) -> bool {
-    s.prefs.blood_effects && !s.prefs.low_memory && !s.calm && s.wet.seen && s.head_shown() && !s.staged()
-}
-
-pub fn State.keep_dripping(mut s: State, mut cmds: ui.Cmds<Msg>) {
-    if s.wet.ticking || !s.drips() { return }
-    s.wet.ticking = true
-    cmds.after(std.time.millis(DRIP_MS), .Drip)
-}
-
-pub fn State.drip(mut s: State) {
-    s.wet.ticking = false
-    s.wet.ms = s.now_ns / 1_000_000
-}
 
 pub fn State.pour(mut s: State, spot: str) { if !s.calm { s.flow.pour(spot) } }
 

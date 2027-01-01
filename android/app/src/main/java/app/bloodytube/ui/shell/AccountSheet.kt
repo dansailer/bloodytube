@@ -72,7 +72,7 @@ private fun Member(p: Profile) = Row(Modifier.fillMaxWidth().padding(20.dp, 4.dp
 
 @Composable
 private fun Guest() = Row(Modifier.fillMaxWidth().padding(24.dp, 4.dp, 20.dp, 20.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
-    SideMark(Nav.side, 32.dp, drips = true)
+    SideMark(Nav.side, 32.dp)
     Column(Modifier.weight(1f)) {
         Text("You are not signed in", style = Type.Head)
         Text("Sign in to see your subscriptions, playlists and liked songs.", style = Type.Body, color = Ink.Dim)

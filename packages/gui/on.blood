@@ -481,7 +481,6 @@ priv fn route_music(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
 }
 
 pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
-    if msg is .Drip { return s.drip() }
     if !is_scroll(msg) && !is_flow(msg) { s.stirs += 1 }
     let was = s.core.toast.clone()
     let side = s.side_w()

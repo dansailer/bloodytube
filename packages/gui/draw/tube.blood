@@ -124,33 +124,6 @@ priv fn draw_small_list(mut v: ui.View<Msg>, look: Covers, s: State) {
     }
 }
 
-priv fn State.small_low(s: State) -> Option<(f32, Entry)> {
-    let list = s.guide_first()
-    for i in 0..list.len() { if list[i].on { return .Some((s.guide_top() + i.to_f32() * ENTRY_H, list[i].clone())) } }
-    .None
-}
-
-priv fn State.clear_row(s: State, y: f32) -> bool { y >= 0.0 && y + NAV_ROW + NAV_REACH <= s.guide_h() }
-
-priv fn State.lit_row(s: State, rows: Vec<GuideRow>, b: u64) -> Option<Entry> {
-    if b < 2 || b - 2 >= rows.len() { return .None }
-    let .Some(e) = s.row_entry(rows[b - 2]) else { return .None }
-    if e.on { .Some(e) } else { .None }
-}
-
-fn State.guide_low(s: State) -> Option<(f32, Entry)> {
-    if s.guide_small() { return s.small_low() }
-    let rows = s.guide_rows()
-    let page = guide_page(rows)
-    let sp = page.span(own_off(page, s.tube.guide_off, s.guide_h()), s.guide_h())
-    let y = sp.top
-    for b in sp.first..sp.end {
-        if s.clear_row(y) && s.lit_row(rows, b) is .Some(e) { return .Some((s.guide_top() + y, e)) }
-        y += page.size(b)
-    }
-    .None
-}
-
 fn draw_guide(mut v: ui.View<Msg>, look: Covers, s: State, w: f32) {
     let small = s.guide_small()
     v.col("guide", ui.Box { w: px(w), h: .Fill, gap: 0.0, pad: pad(SIDE_EDGE, s.guide_top(), SIDE_EDGE, 0.0), style: v.style(ui.Style { bg: .Some(ink(SIDE)), clip_children: true }) }) { v =>
@@ -175,7 +148,7 @@ fn draw_guide_tip(mut v: ui.View<Msg>, s: State) {
     if find_guide_tip(mut v, s) is .Some((label, y)) { draw_tip_words(mut v, label, s.guide_w(), y) }
 }
 
-priv fn State.tube_stamp(s: State, look: Covers) -> u64 { stamp([s.stirs, look.rev, bits(s.w), bits(s.h), bits(s.scale), bits(s.tube.here.off), s.tube.page_turn, bits(s.tube_w()), if s.tube.here.spot.kind == .Channel && s.drips() { s.wet.ms } else { 0 }]) }
+priv fn State.tube_stamp(s: State, look: Covers) -> u64 { stamp([s.stirs, look.rev, bits(s.w), bits(s.h), bits(s.scale), bits(s.tube.here.off), s.tube.page_turn, bits(s.tube_w())]) }
 
 priv fn draw_feed_kept(mut v: ui.View<Msg>, look: Covers, s: State) {
     let .Some(g) = v.begin_memo("feed", s.tube_stamp(look)) else { return }

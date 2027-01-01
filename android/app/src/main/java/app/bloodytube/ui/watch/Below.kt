@@ -130,7 +130,7 @@ internal fun FollowButton(watch: Watch) {
             Unit
         }
     }
-    Box(Modifier.heightIn(min = 48.dp).press(sink = 0.95f, onPress = press), Alignment.Center) { FollowPlate(on, v.byId, 2f, 36.dp) }
+    Box(Modifier.heightIn(min = 48.dp).press(sink = 0.95f, onPress = press), Alignment.Center) { FollowPlate(on, v.byId, 36.dp) }
 }
 
 @Composable

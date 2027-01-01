@@ -51,8 +51,6 @@ object Ink {
 
 object Type {
     val Geist = FontFamily(Font(R.font.geist_regular, FontWeight.Normal), Font(R.font.geist_medium, FontWeight.Medium), Font(R.font.geist_half, FontWeight.SemiBold), Font(R.font.geist_bold, FontWeight.Bold))
-    /** Only for the BloodyTube name. */
-    val Gothic = FontFamily(Font(R.font.gothic_title))
     val Huge = TextStyle(fontFamily = Geist, fontWeight = FontWeight.Bold, fontSize = 26.sp, lineHeight = 32.sp, color = Ink.Text)
     val Title = TextStyle(fontFamily = Geist, fontWeight = FontWeight.Bold, fontSize = 20.sp, lineHeight = 26.sp, color = Ink.Text)
     val Head = TextStyle(fontFamily = Geist, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, lineHeight = 21.sp, color = Ink.Text)

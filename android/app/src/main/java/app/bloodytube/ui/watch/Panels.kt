@@ -36,21 +36,16 @@ import app.bloodytube.ui.*
 import app.bloodytube.ui.shell.*
 import kotlinx.coroutines.launch
 
-/** How far the blood of the head may hang down. */
-private val MELT = 32.dp
-
 /** A page that covers what lies below the picture, so the video stays in sight. */
 @Composable
 internal fun Panel(title: String, onClose: () -> Unit, content: @Composable (room: PaddingValues) -> Unit) {
     BackHandler(onBack = onClose)
     val drawer = LocalDrawer.current
-    val blood = rememberBleeding(8f, fresh = true)
     val head = if (drawer) 68.dp else 56.dp
     val foot = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     Box(Modifier.fillMaxSize().background(Ink.Back).pointerInput(Unit) {}) {
-        content(PaddingValues(top = head + MELT, bottom = foot))
-        // The text scrolls away under this blood.
-        Column(Modifier.fillMaxWidth().height(head).meltOver(blood, 25.dp, MELT).then(if (drawer) Modifier else Modifier.pullToClose(onClose))) {
+        content(PaddingValues(top = head + 12.dp, bottom = foot))
+        Column(Modifier.fillMaxWidth().height(head).background(Ink.Raised).then(if (drawer) Modifier else Modifier.pullToClose(onClose))) {
             if (drawer) Box(Modifier.align(Alignment.CenterHorizontally).padding(top = 9.dp).size(36.dp, 4.dp).background(Color.White.copy(alpha = 0.6f), CircleShape))
             Row(Modifier.fillMaxWidth().weight(1f).padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(title, Modifier.weight(1f), style = Type.Title, maxLines = 1, overflow = TextOverflow.Ellipsis)

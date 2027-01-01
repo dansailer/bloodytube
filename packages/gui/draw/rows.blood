@@ -29,7 +29,6 @@ priv fn draw_number(mut v: ui.View<Msg>, look: Covers, s: State, i: u64, over: b
 priv fn draw_name(mut v: ui.View<Msg>, look: Covers, s: State, t: core.Track, playing: bool) {
     v.stack("art", ui.Box { w: px(44.0), h: px(44.0) }) { v =>
         cover(mut v, look, "c", t.cover_url, t.album, 44.0, 4.0)
-        pour_over(mut v, s, "row/${t.id}", 44.0, 44.0, 4.0, (22.0, 22.0))
     }
     v.col("w", ui.Box { gap: 0.0 }) { v =>
         line(mut v, "t", t.title, .Fill, type_of(16.0, REGULAR, if playing { BRIGHT } else { TEXT }))

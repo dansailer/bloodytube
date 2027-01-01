@@ -1,0 +1,26 @@
+namespace gui
+
+priv fn grip_msg(e: ui.DragEvent) -> Option<Msg> {
+    match e.kind {
+        .End => .Some(.LetSide(e.x))
+        .Cancel => .Some(.LetSide(e.x))
+        _ => .Some(.GripSide(e.x))
+    }
+}
+
+fn draw_grip(mut v: ui.View<Msg>, look: Covers, s: State) {
+    if s.narrow() { return look.over_edge.set(false) }
+    let over = v.hover_within(ui.key("window").child("grip").child("g")) || s.flow.grip
+    look.over_edge.set(over)
+    v.row("grip", ui.Box { h: px(s.main_h()), pad: pad(s.side_w() - 5.0, TOP_H, 0.0, 0.0) }) { v =>
+        v.stack("g", ui.Box { w: px(10.0), h: .Fill }) { v =>
+            unseen(mut v, "b", "Sidebar width", bare(), .Nothing)
+            v.on_drag { e => grip_msg(e) }
+            if !over { return }
+            v.col("l", ui.Box { h: .Fill, align: .Center }) { v =>
+                v.decorative()
+                v.rect("r", ui.Box { w: px(2.0), h: .Fill, style: v.style(ui.Style { bg: .Some(ink(BLOOD)) }) })
+            }
+        }
+    }
+}

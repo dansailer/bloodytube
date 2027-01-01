@@ -32,9 +32,9 @@ pub fn State.shows_disc(s: State) -> bool { s.staged() && !s.tube.on && (!s.film
 
 priv fn State.may_move(s: State) -> bool { !s.calm && s.wet.seen && !s.tube.on }
 
-pub fn State.shows_sand(s: State) -> bool { s.shows_disc() && s.may_move() && s.prefs.blood_effects && !s.prefs.low_memory }
+pub fn State.shows_sand(s: State) -> bool { s.shows_disc() && s.may_move() && !s.prefs.low_memory }
 
-pub fn State.shows_spray(s: State) -> bool { !s.staged() && s.may_move() && s.prefs.blood_effects && !s.prefs.low_memory && s.core.play.track is .Some(_) }
+pub fn State.shows_spray(s: State) -> bool { !s.staged() && s.may_move() && !s.prefs.low_memory && s.core.play.track is .Some(_) }
 
 pub fn State.listens(s: State) -> bool { s.sounding() && (s.shows_sand() || s.shows_spray()) }
 

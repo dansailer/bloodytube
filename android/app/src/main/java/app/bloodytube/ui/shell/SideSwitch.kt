@@ -15,7 +15,6 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
@@ -25,18 +24,15 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import app.bloodytube.data.Settings
 import app.bloodytube.data.Side
 import app.bloodytube.ui.Ink
 import app.bloodytube.ui.Nav
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 private const val WIDE = 76f
 private const val TALL = 36f
 private const val GAP = 3f
 private const val THUMB = (WIDE - GAP * 2) / 2
-private const val SPLASH = 520f
 
 /** The two logos in a small capsule. A tap or a slide of the thumb goes to the other side. */
 @Composable
@@ -44,18 +40,10 @@ fun SideSwitch(modifier: Modifier = Modifier) {
     val view = LocalView.current
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current.density
-    val place = if (Nav.heading == Side.Music) 1f else 0f
+    val place = if (Nav.side == Side.Music) 1f else 0f
     // 0 is YouTube, 1 is Music.
     val thumb = remember { Animatable(place) }
-    val splash = remember { Animatable(SPLASH) }
-    val known = remember { intArrayOf(Nav.crossings) }
     LaunchedEffect(place) { thumb.animateTo(place, spring(0.6f, 420f)) }
-    LaunchedEffect(Nav.crossings) {
-        if (known[0] == Nav.crossings) return@LaunchedEffect
-        known[0] = Nav.crossings
-        // The blood covers this bar at once, so the drops wait until it shows again.
-        if (Settings.bloodEffects.value) { delay(DRAIN_AT.toLong() + 40); splash.snapTo(0f); splash.animateTo(SPLASH, tween(SPLASH.toInt(), easing = LinearEasing)) }
-    }
     fun cross() { view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK); Nav.cross() }
     val slide = rememberDraggableState { by -> scope.launch { thumb.snapTo((thumb.value + by / (THUMB * density)).coerceIn(0f, 1f)) } }
     Spacer(
@@ -68,19 +56,18 @@ fun SideSwitch(modifier: Modifier = Modifier) {
             .clickable(null, null, role = Role.Button) { cross() }
             .drawWithCache {
                 val art = SwitchArt(density)
-                onDrawBehind { drawSwitch(art, thumb.value, splash.value) }
+                onDrawBehind { drawSwitch(art, thumb.value) }
             },
     )
 }
 
 private class SwitchArt(val dp: Float) {
-    val tube = MarkShape(Side.Tube, 14.5f * dp, fine = false)
-    val music = MarkShape(Side.Music, 18f * dp, fine = false)
+    val tube = MarkShape(Side.Tube, 18f * dp)
+    val music = MarkShape(Side.Music, 18f * dp)
     val line = Stroke(dp)
-    val drips = Path()
 }
 
-private fun DrawScope.drawSwitch(art: SwitchArt, at: Float, splash: Float) {
+private fun DrawScope.drawSwitch(art: SwitchArt, at: Float) {
     val dp = art.dp
     val top = (size.height - TALL * dp) / 2
     val round = CornerRadius(TALL * dp / 2)
@@ -89,22 +76,16 @@ private fun DrawScope.drawSwitch(art: SwitchArt, at: Float, splash: Float) {
     drawThumb(art, (GAP + at * THUMB) * dp, top + GAP * dp)
     logo(art.tube, (GAP + THUMB / 2) * dp, 1f - at)
     logo(art.music, (GAP + THUMB * 1.5f) * dp, at)
-    thrown(Offset((GAP + THUMB / 2 + at * THUMB) * dp, size.height / 2), splash, SPLASH, 90f * dp, 2f * dp, 11)
 }
 
-/** Blood red, with two short runs that hang over the rim of the capsule. */
 private fun DrawScope.drawThumb(art: SwitchArt, x: Float, y: Float) {
     val dp = art.dp
     val tall = (TALL - GAP * 2) * dp
     drawRoundRect(Ink.Blood, Offset(x, y), Size(THUMB * dp, tall), CornerRadius(tall / 2))
-    art.drips.rewind()
-    hang(art.drips, x + THUMB * 0.36f * dp, y + tall - 3f * dp, y + tall + 7f * dp, 1.9f * dp)
-    hang(art.drips, x + THUMB * 0.62f * dp, y + tall - 3f * dp, y + tall + 3.5f * dp, 1.6f * dp)
-    drawPath(art.drips, Ink.Blood)
 }
 
 /** [lit] 1 is white on the thumb, 0 is quiet on the capsule. */
 private fun DrawScope.logo(mark: MarkShape, middle: Float, lit: Float) {
     val on = lit.coerceIn(0f, 1f)
-    drawMark(mark, middle - mark.wide / 2, (size.height - mark.tall) / 2, 0f, face = lerp(Ink.Faint, Color.White, on), sign = lerp(Ink.Raised, Ink.Blood, on))
+    drawMark(mark, middle - mark.wide / 2, (size.height - mark.tall) / 2, face = lerp(Ink.Faint, Color.White, on), sign = lerp(Ink.Raised, Ink.Blood, on))
 }

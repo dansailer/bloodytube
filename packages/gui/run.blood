@@ -173,7 +173,6 @@ priv fn Lines.turn(l: Lines, mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>
     s.core.wall_s = std.time.wall_ns().to_u64() / 1_000_000_000
     if msg is .Frame && s.listens() { s.record.beat = ear.hear() }
     if msg is .Pump { l.pump(mut s, mut cmds) } else { on(mut s, move msg, mut cmds) }
-    s.keep_dripping(mut cmds)
     let was = s.core.toast.clone()
     s.core.keep_likes(save)
     s.tube.save(save)
@@ -248,7 +247,6 @@ priv fn note_visibility(l: Lines, mut s: State, mut was_seen: bool) needs { Glas
     let seen = Glass.seen() != 0
     if seen && !was_seen { let _ = l.lanes.orders.try_send(.Wake) }
     s.wet.seen = Glass.main_seen() != 0
-    if s.drips() && !s.wet.ticking { l.wake.ring() }
     was_seen = seen
 }
 

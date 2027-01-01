@@ -71,7 +71,6 @@ fun SettingsScreen(pad: PaddingValues) {
             }
             item("look", "section") {
                 Section("Look")
-                SwitchRow("Blood effects", "Blood when you switch between video and music", Settings.bloodEffects)
                 SwitchRow("Sand waves", "Grains around the disc that move with the music", Settings.waves)
                 SwitchRow("Open on Music", "Start the app on the music side", Settings.startOnMusic)
             }

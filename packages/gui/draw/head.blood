@@ -74,7 +74,7 @@ priv fn draw_brand_name(mut v: ui.View<Msg>, s: State, open: f32, wide: f32) {
     if open <= 0.0 || words_w <= 0.0 { return }
     v.decorative()
     put(mut v, "name", 109.0, top + 6.0, words_w, 38.0) { v =>
-        let st = ui.Style { color: .Some(ink_a(0xffffff, open)), font: ui.Font.sized(26.0, TITLES) }
+        let st = ui.Style { color: .Some(ink_a(0xffffff, open)), font: ui.Font.sized(26.0, BOLD) }
         line(mut v, "n", "BloodyTube", .Fill, st)
         v.decorative()
     }
@@ -83,11 +83,10 @@ priv fn draw_brand_name(mut v: ui.View<Msg>, s: State, open: f32, wide: f32) {
 priv fn draw_logo(mut v: ui.View<Msg>, s: State) {
     let tube = s.side_at() >= 0.5
     let st = v.style(ui.Style { opacity: std.f32.clamp((s.side_at() - 0.5).abs() * 2.0, 0.0, 1.0) })
-    let tall: f32 = if tube { 24.0 } else { 28.0 }
+    let tall: f32 = 28.0
     v.col("m", ui.Box { h: .Fill, align: .Center, style: st }) { v =>
         v.decorative()
-        if !tube { v.spacer("up", px(1.0), px(0.0)) }
-        draw_mark(mut v, if tube { "tube" } else { "music" }, Mark { tube, tall, face: ink(BLOOD), sign: ink(0xffffff), ms: .Some(s.wet.ms) })
+        draw_mark(mut v, if tube { "tube" } else { "music" }, Mark { tube, tall, face: ink(BLOOD), sign: ink(0xffffff) })
     }
 }
 

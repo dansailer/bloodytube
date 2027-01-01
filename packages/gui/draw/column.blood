@@ -1,7 +1,6 @@
 namespace gui
 
 pub const SIDE_EDGE: f32 = 10.0
-const NAV_REACH: f32 = 18.0
 
 struct Entry { key: str, sign: str, label: str, on: bool = false, msg: Msg = .Nothing, face: str = "", size: f32 = 21.0 }
 
@@ -16,8 +15,6 @@ fn choice(on: bool) -> ui.Style {
 }
 
 fn blood_choice(on: bool) -> ui.Style { if on { ui.Style { radius: 8.0, bg: .Some(ink(BLOOD)), hover_bg: .Some(ink(0xc90f29)) } } else { choice(false) } }
-
-fn drip_box(mut v: ui.View<Msg>, w: f32, h: f32, round: f32, seed: f32, ms: u64) { drip_down(mut v, "blood", Roof { w, h, round, reach: NAV_REACH, seed, lanes: std.num.clamp((w / 22.0).to_u64(), 2, 11) }, ms) }
 
 fn draw_entry_mark(mut v: ui.View<Msg>, look: Covers, e: Entry) {
     v.spacer("s", px(16.0), px(1.0))
@@ -57,7 +54,6 @@ priv fn draw_aside_column(mut v: ui.View<Msg>, look: Covers, s: State, shown: f3
     v.col("out", ui.Box { w: px(std.f32.round(w * shown)), h: .Fill, gap: 0.0, align: .End, style: v.style(ui.Style { clip_children: true }) }) { v =>
         v.stack("in", ui.Box { w: px(w), h: .Fill }) { v =>
             if s.tube.on { draw_guide(mut v, look, s, w) } else { draw_side(mut v, look, s) }
-            draw_nav_blood(mut v, look, s, w)
             draw_brand(mut v, look, s, 1.0, w)
         }
     }

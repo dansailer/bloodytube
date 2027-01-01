@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -70,7 +71,7 @@ private fun Name(modifier: Modifier) {
     Row(modifier.height(48.dp).press("Go to home") { Nav.open(home) }, Arrangement.spacedBy(7.dp), Alignment.CenterVertically) {
         SideMark(Nav.side, 22.dp)
         // The name gives way first when the screen is narrow or the text is large.
-        BasicText("BloodyTube", style = TextStyle(fontFamily = Type.Gothic, color = Ink.Text), maxLines = 1, softWrap = false, autoSize = TextAutoSize.StepBased(10.sp, 24.sp, 0.5.sp))
+        BasicText("BloodyTube", style = TextStyle(fontFamily = Type.Geist, fontWeight = FontWeight.Bold, color = Ink.Text), maxLines = 1, softWrap = false, autoSize = TextAutoSize.StepBased(10.sp, 24.sp, 0.5.sp))
     }
 }
 

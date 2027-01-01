@@ -120,7 +120,7 @@ priv fn draw_letter(mut v: ui.View<Msg>, name: str, size: f32) {
     let lit = [0xc1122fu32, 0xe0383f, 0x8a1230, 0xd9502f, 0xa3123f, 0x7a1a24][n / 6 % 6]
     v.rect("g", ui.Box { h: .Fill, style: v.style(ui.Style { gradient: .Some(ui.Gradient { from: ink(lit), to: ink(deep), vertical: true }) }) })
     v.col("c", ui.Box { h: .Fill, align: .Center, justify: .Center }) { v =>
-        v.text("l", first_letter(name), v.style(ui.Style { color: .Some(white(0.92)), font: ui.Font.aligned(size * 0.5, TITLES, .Center) }))
+        v.text("l", first_letter(name), v.style(ui.Style { color: .Some(white(0.92)), font: ui.Font.aligned(size * 0.5, BOLD, .Center) }))
     }
 }
 
