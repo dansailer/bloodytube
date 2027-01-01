@@ -1,0 +1,108 @@
+namespace gui
+
+@derive(Copy, Eq)
+pub enum SettingsTab { General, Playback, Video, Sidebar, Privacy, Advanced }
+
+@derive(Copy, Eq)
+pub enum SettingsMsg {
+    Tab(SettingsTab),
+    StartSide(bool),
+    HoverPreviews,
+    LowMemory,
+    CheckUpdates,
+    StartWithVideo,
+    SkipSeconds(u32),
+    Autoplay,
+    Captions,
+    TallestVideo(u64),
+    DownloadHeight(u64),
+    GuideRows(i64),
+    YtdlpFallback,
+    UseVideoChip,
+    WindowWidth(i64),
+    WindowHeight(i64),
+    MiniWidth(i64),
+    PipWidth(i64),
+}
+
+priv fn step_u32(cur: u32, delta: i64, lo: u32, hi: u32) -> u32 {
+    let next = cur.to_i64() + delta
+    std.num.clamp(next, lo.to_i64(), hi.to_i64()).to_u32()
+}
+
+pub fn on_settings(mut s: State, msg: SettingsMsg) {
+    match msg {
+        .Tab(tab) => s.settings_tab = tab
+        .StartSide(music) => {
+            s.prefs.start_side = if music { "music" } else { "youtube" }
+            s.prefs_dirty = true
+        }
+        .HoverPreviews => {
+            s.prefs.hover_previews = !s.prefs.hover_previews
+            s.prefs_dirty = true
+        }
+        .LowMemory => {
+            s.prefs.low_memory = !s.prefs.low_memory
+            s.prefs_dirty = true
+        }
+        .CheckUpdates => {
+            if !s.has_updater { return }
+            s.prefs.check_updates = !s.prefs.check_updates
+            s.prefs_dirty = true
+        }
+        .StartWithVideo => {
+            s.prefs.start_with_video = !s.prefs.start_with_video
+            s.prefs_dirty = true
+        }
+        .SkipSeconds(sec) => {
+            s.prefs.skip_seconds = std.num.clamp(sec, 1, 600)
+            s.prefs_dirty = true
+        }
+        .Autoplay => {
+            s.tube.kept.autoplay = !s.tube.kept.autoplay
+            s.tube.owes = true
+            s.line_up_videos()
+        }
+        .Captions => {
+            s.tube.kept.captions = !s.tube.kept.captions
+            s.tube.owes = true
+        }
+        .TallestVideo(h) => {
+            s.prefs.tallest_video = std.num.clamp(h, 144, 2160)
+            s.prefs_dirty = true
+        }
+        .DownloadHeight(h) => {
+            s.prefs.download_height = std.num.clamp(h, 144, 2160)
+            s.prefs_dirty = true
+        }
+        .GuideRows(delta) => {
+            s.prefs.guide_rows = step_u32(s.prefs.guide_rows, delta, 1, 500)
+            s.prefs_dirty = true
+        }
+        .YtdlpFallback => {
+            if !s.ytdlp_ok && !s.prefs.ytdlp_fallback { return }
+            s.prefs.ytdlp_fallback = !s.prefs.ytdlp_fallback
+            s.prefs_dirty = true
+        }
+        .UseVideoChip => {
+            s.prefs.use_video_chip = !s.prefs.use_video_chip
+            s.prefs_dirty = true
+        }
+        .WindowWidth(delta) => {
+            s.prefs.window_width = step_u32(s.prefs.window_width, delta, 560, 8000)
+            s.prefs_dirty = true
+        }
+        .WindowHeight(delta) => {
+            s.prefs.window_height = step_u32(s.prefs.window_height, delta, 530, 8000)
+            s.prefs_dirty = true
+        }
+        .MiniWidth(delta) => {
+            s.prefs.mini_width = step_u32(s.prefs.mini_width, delta, 240, 800)
+            s.prefs_dirty = true
+        }
+        .PipWidth(delta) => {
+            s.prefs.pip_width = step_u32(s.prefs.pip_width, delta, 240, 1600)
+            s.prefs_dirty = true
+        }
+    }
+}

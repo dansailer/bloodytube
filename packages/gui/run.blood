@@ -177,6 +177,7 @@ priv fn Lines.turn(l: Lines, mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>
     let was = s.core.toast.clone()
     s.core.keep_likes(save)
     s.tube.save(save)
+    save_prefs(mut s, save)
     s.saves.keep(save)
     settle_toast(mut s, was, mut cmds)
     l.pass(mut s)

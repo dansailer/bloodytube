@@ -1,0 +1,190 @@
+namespace gui
+
+priv const SET_W: f32 = 720.0
+priv const SET_H: f32 = 540.0
+priv const SET_NAV_W: f32 = 168.0
+
+priv fn tab_list() -> Vec<(SettingsTab, str)> {
+    [
+        (.General, "General"),
+        (.Playback, "Playback"),
+        (.Video, "Video"),
+        (.Sidebar, "Sidebar"),
+        (.Privacy, "Privacy & Network"),
+        (.Advanced, "Advanced"),
+    ]
+}
+
+priv fn chip_style(on: bool, disabled: bool) -> ui.Style {
+    if disabled { return ui.Style { corners: .Capsule, bg: .Some(white(0.05)) } }
+    if on { return ui.Style { corners: .Capsule, bg: .Some(ink(BLOOD)), hover_bg: .Some(ink(0xc80f29)) } }
+    ui.Style { corners: .Capsule, bg: .Some(white(0.1)), hover_bg: .Some(white(0.18)) }
+}
+
+priv fn draw_pill_btn(mut v: ui.View<Msg>, key: str, label: str, on: bool, disabled: bool, move msg: Msg) {
+    let w = std.f32.max(wide(mut v, label, type_of(13.0, MEDIUM, TEXT)) + 22.0, 52.0)
+    press_box(mut v, key, ui.Box { w: px(w), h: px(28.0) }, label, chip_style(on, disabled), if disabled { .Nothing } else { msg }) { v =>
+        v.text_box("t", label, .Fill, px(19.0), v.style(ui.Style { color: .Some(ink(if disabled { FAINT } else if on { 0xffffff } else { TEXT })), font: ui.Font.aligned(13.0, MEDIUM, .Center) }))
+    }
+}
+
+priv fn draw_toggle_row(mut v: ui.View<Msg>, key: str, title: str, note: str, on: bool, disabled: bool, move msg: Msg) {
+    v.row(key, ui.Box { h: px(if note.is_empty() { 38.0 } else { 50.0 }), gap: 12.0, align: .Center }) { v =>
+        v.col("w", ui.Box { gap: 1.0 }) { v =>
+            line(mut v, "t", title, .Fill, type_of(14.5, MEDIUM, if disabled { DIM } else { TEXT }))
+            if !note.is_empty() { line(mut v, "n", note, .Fill, type_of(12.5, REGULAR, DIM)) }
+        }
+        draw_pill_btn(mut v, "b", if on { "On" } else { "Off" }, on, disabled, msg)
+    }
+}
+
+priv fn draw_stepper_row(mut v: ui.View<Msg>, key: str, title: str, note: str, value: str, move dec: Msg, move inc: Msg) {
+    v.row(key, ui.Box { h: px(if note.is_empty() { 38.0 } else { 50.0 }), gap: 8.0, align: .Center }) { v =>
+        v.col("w", ui.Box { gap: 1.0 }) { v =>
+            line(mut v, "t", title, .Fill, type_of(14.5, MEDIUM, TEXT))
+            if !note.is_empty() { line(mut v, "n", note, .Fill, type_of(12.5, REGULAR, DIM)) }
+        }
+        draw_pill_btn(mut v, "dec", "-", false, false, dec)
+        word(mut v, "v", value, type_of(13.5, HALF, TEXT))
+        draw_pill_btn(mut v, "inc", "+", false, false, inc)
+    }
+}
+
+priv fn draw_res_choices(mut v: ui.View<Msg>, key: str, title: str, note: str, cur: u64, is_dl: bool) {
+    let opts: [u64; 5] = [480, 720, 1080, 1440, 2160]
+    v.col(key, ui.Box { gap: 6.0 }) { v =>
+        line(mut v, "t", title, .Fill, type_of(14.5, MEDIUM, TEXT))
+        if !note.is_empty() { line(mut v, "n", note, .Fill, type_of(12.5, REGULAR, DIM)) }
+        v.row("opts", ui.Box { h: px(30.0), gap: 6.0, align: .Center }) { v =>
+            for i in 0u64..5 {
+                let h = opts[i]
+                let msg = if is_dl { Msg.Settings(.DownloadHeight(h)) } else { Msg.Settings(.TallestVideo(h)) }
+                draw_pill_btn(mut v, "r$i", "${h}p", cur == h, false, msg)
+            }
+        }
+    }
+}
+
+priv fn draw_general_tab(mut v: ui.View<Msg>, s: State) {
+    let on_music = s.prefs.start_side == "music"
+    v.row("start", ui.Box { h: px(46.0), gap: 8.0, align: .Center }) { v =>
+        v.col("w", ui.Box { gap: 1.0 }) { v =>
+            line(mut v, "t", "Start side (restart)", .Fill, type_of(14.5, MEDIUM, TEXT))
+            line(mut v, "n", "Which side opens when the app launches", .Fill, type_of(12.5, REGULAR, DIM))
+        }
+        draw_pill_btn(mut v, "yt", "YouTube", !on_music, false, .Settings(.StartSide(false)))
+        draw_pill_btn(mut v, "mu", "Music", on_music, false, .Settings(.StartSide(true)))
+    }
+    draw_toggle_row(mut v, "hover", "Hover previews", "Silent preview when hovering over videos", s.prefs.hover_previews, false, .Settings(.HoverPreviews))
+    draw_toggle_row(mut v, "lowmem", "Low memory mode", "Keep fewer covers and turn off previews and animations", s.prefs.low_memory, false, .Settings(.LowMemory))
+    let upd_note = if s.has_updater { "Check GitHub for new releases (restart)" } else { "Updater helper is not included in this build" }
+    draw_toggle_row(mut v, "upd", "Check for updates (restart)", upd_note, s.prefs.check_updates, !s.has_updater, .Settings(.CheckUpdates))
+}
+
+priv fn draw_playback_tab(mut v: ui.View<Msg>, s: State) {
+    draw_toggle_row(mut v, "swv", "Start Music with video (restart)", "Show video by default on the Music side", s.prefs.start_with_video, false, .Settings(.StartWithVideo))
+    let presets: [u32; 4] = [5, 10, 15, 30]
+    v.col("skip", ui.Box { gap: 6.0 }) { v =>
+        line(mut v, "t", "Arrow-key seek step", .Fill, type_of(14.5, MEDIUM, TEXT))
+        v.row("p", ui.Box { h: px(30.0), gap: 6.0, align: .Center }) { v =>
+            for i in 0u64..4 {
+                let sec = presets[i]
+                draw_pill_btn(mut v, "s$i", "${sec}s", s.prefs.skip_seconds == sec, false, .Settings(.SkipSeconds(sec)))
+            }
+        }
+    }
+    draw_toggle_row(mut v, "auto", "Autoplay", "Play the next video automatically", s.tube.kept.autoplay, false, .Settings(.Autoplay))
+    draw_toggle_row(mut v, "cap", "Captions", "Show video captions when available", s.tube.kept.captions, false, .Settings(.Captions))
+}
+
+priv fn draw_video_tab(mut v: ui.View<Msg>, s: State) {
+    draw_res_choices(mut v, "tall", "Max automatic resolution (restart)", "Upper limit for automatic video quality and downloads", s.prefs.tallest_video, false)
+    draw_res_choices(mut v, "dl", "Download resolution", "Capped by max automatic resolution unless chosen manually", s.prefs.download_height, true)
+}
+
+priv fn draw_sidebar_extra(mut v: ui.View<Msg>, look: Covers, s: State) {
+    if s.w < 0.0 { let _ = look.rev; let _ = v.width() }
+}
+
+priv fn draw_sidebar_tab(mut v: ui.View<Msg>, look: Covers, s: State) {
+    draw_stepper_row(mut v, "rows", "Sidebar rows before Show more", "Playlists and subscribed channels shown", "${s.prefs.guide_rows}", .Settings(.GuideRows(-1)), .Settings(.GuideRows(1)))
+    draw_sidebar_extra(mut v, look, s)
+}
+
+priv fn draw_privacy_tab(mut v: ui.View<Msg>, s: State) {
+    let acc_status = match s.core.account {
+        .In => "Signed in"
+        .Out => "Guest mode"
+        .Waiting => "Waiting for sign-in..."
+        .Off => "Sign-in helper not installed"
+    }
+    v.row("acc", ui.Box { h: px(46.0), gap: 8.0, align: .Center }) { v =>
+        v.col("w", ui.Box { gap: 1.0 }) { v =>
+            line(mut v, "t", "YouTube account", .Fill, type_of(14.5, MEDIUM, TEXT))
+            line(mut v, "n", acc_status, .Fill, type_of(12.5, REGULAR, DIM))
+        }
+        if s.core.account == .Out { draw_pill_btn(mut v, "in", "Sign in", true, false, .Account) }
+        if s.core.account == .In { draw_pill_btn(mut v, "out", "Sign out", false, false, .Account) }
+    }
+    let yt_note = if s.ytdlp_ok { "Fall back to yt-dlp for songs that fail natively (restart)" } else { "Disabled until an executable ytdlp_path is set in settings.json" }
+    draw_toggle_row(mut v, "ytdlp", "yt-dlp fallback (restart)", yt_note, s.prefs.ytdlp_fallback, !s.ytdlp_ok && !s.prefs.ytdlp_fallback, .Settings(.YtdlpFallback))
+    let path_txt = if s.prefs.ytdlp_path.is_empty() { "(not set — edit settings.json)" } else { s.prefs.ytdlp_path.clone() }
+    v.col("ypath", ui.Box { gap: 2.0 }) { v =>
+        line(mut v, "t", "yt-dlp path (file-only)", .Fill, type_of(13.5, MEDIUM, DIM))
+        line(mut v, "v", path_txt, .Fill, type_of(13.0, REGULAR, TEXT))
+    }
+    line(mut v, "sug", "Search suggestions are fetched from YouTube while typing.", .Fill, type_of(12.5, REGULAR, DIM))
+}
+
+priv fn draw_advanced_tab(mut v: ui.View<Msg>, s: State) {
+    draw_toggle_row(mut v, "chip", "Hardware video decoding (restart)", "Use GPU video decoder when available", s.prefs.use_video_chip, false, .Settings(.UseVideoChip))
+    draw_stepper_row(mut v, "ww", "Initial window width (restart)", "", "${s.prefs.window_width} px", .Settings(.WindowWidth(-40)), .Settings(.WindowWidth(40)))
+    draw_stepper_row(mut v, "wh", "Initial window height (restart)", "", "${s.prefs.window_height} px", .Settings(.WindowHeight(-40)), .Settings(.WindowHeight(40)))
+    draw_stepper_row(mut v, "mw", "Mini player width", "", "${s.prefs.mini_width} px", .Settings(.MiniWidth(-20)), .Settings(.MiniWidth(20)))
+    draw_stepper_row(mut v, "pw", "Picture-in-picture width", "", "${s.prefs.pip_width} px", .Settings(.PipWidth(-20)), .Settings(.PipWidth(20)))
+    let k = s.prefs.keys
+    let summary = "search:${k.search}  next:${k.next}  prev:${k.previous}  mute:${k.mute}  side:${k.sidebar}  switch:${k.switch_side}"
+    v.col("keys", ui.Box { gap: 2.0 }) { v =>
+        line(mut v, "t", "Custom keys (file-only in settings.json)", .Fill, type_of(13.5, MEDIUM, DIM))
+        line(mut v, "v", summary, .Fill, type_of(12.5, REGULAR, TEXT))
+        line(mut v, "p", "File: ~/.config/bloodytube/settings.json", .Fill, type_of(12.0, REGULAR, FAINT))
+    }
+}
+
+priv fn draw_settings_nav(mut v: ui.View<Msg>, cur: SettingsTab) {
+    v.col("nav", ui.Box { w: px(SET_NAV_W), h: .Fill, gap: 4.0, pad: ui.Insets.xy(10.0, 12.0) }) { v =>
+        let tabs = tab_list()
+        for i in 0..tabs.len() {
+            let (tab, label) = tabs[i]
+            let on = cur == tab
+            let st = ui.Style { radius: 8.0, bg: .Some(if on { ink_a(BLOOD, 0.9) } else { ui.Color.clear() }), hover_bg: .Some(if on { ink(BLOOD) } else { white(0.08) }) }
+            press_box(mut v, "t$i", ui.Box { h: px(34.0) }, label, st, .Settings(.Tab(tab))) { v =>
+                v.row("r", ui.Box { h: .Fill, align: .Center, pad: ui.Insets.xy(12.0, 0.0) }) { v =>
+                    line(mut v, "l", label, .Fill, type_of(14.0, if on { HALF } else { REGULAR }, if on { 0xffffff } else { TEXT }))
+                }
+            }
+        }
+    }
+}
+
+fn draw_settings_panel(mut v: ui.View<Msg>, look: Covers, s: State) {
+    if s.prefs_broken {
+        v.row("warn", ui.Box { h: px(36.0), align: .Center, pad: ui.Insets.xy(20.0, 0.0), style: v.style(ui.Style { bg: .Some(ink_a(BLOOD, 0.22)) }) }) { v =>
+            line(mut v, "t", "settings.json could not be parsed; changes will not overwrite it.", .Fill, type_of(13.0, MEDIUM, TEXT))
+        }
+    }
+    v.row("body", ui.Box { h: .Fill, gap: 0.0 }) { v =>
+        draw_settings_nav(mut v, s.settings_tab)
+        v.rect("div", ui.Box { w: px(1.0), h: .Fill, style: v.style(ui.Style { bg: .Some(white(0.08)) }) })
+        v.col("pane", ui.Box { h: .Fill, gap: 14.0, pad: ui.Insets.xy(20.0, 16.0) }) { v =>
+            match s.settings_tab {
+                .General => draw_general_tab(mut v, s)
+                .Playback => draw_playback_tab(mut v, s)
+                .Video => draw_video_tab(mut v, s)
+                .Sidebar => draw_sidebar_tab(mut v, look, s)
+                .Privacy => draw_privacy_tab(mut v, s)
+                .Advanced => draw_advanced_tab(mut v, s)
+            }
+        }
+    }
+}

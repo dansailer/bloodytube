@@ -1,0 +1,74 @@
+namespace gui
+
+test "settings: save_prefs writes atomically with 0600 and skips demo mode" {
+    provide { std.sys.MemFs } {
+        let s = State {}
+        s.prefs.skip_seconds = 15
+        s.prefs_dirty = true
+        save_prefs(mut s, "")
+        assert !s.prefs_dirty
+        s.prefs_dirty = true
+        save_prefs(mut s, "/cfg")
+        assert !s.prefs_dirty
+        let txt = std.sys.Fs.read_text("/cfg/settings.json")?
+        let .Some(loaded) = read_prefs(txt) else { assert false; return }
+        assert loaded.skip_seconds == 15
+        let st = std.sys.Fs.stat("/cfg/settings.json")?
+        assert (st.mode & 0o777u16) == 0o600u16
+    }
+}
+
+test "settings: corrupt settings.json is never overwritten" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.make_dir_all("/cfg")?
+        std.sys.Fs.write_atomic("/cfg/settings.json", std.bytes.of_str("{broken").view_of())?
+        let s = State {}
+        load_prefs(mut s, "/cfg")
+        assert s.prefs_broken
+        let cmds = ui.Cmds.new<Msg>()
+        on(mut s, .Settings(.LowMemory), mut cmds)
+        save_prefs(mut s, "/cfg")
+        assert std.sys.Fs.read_text("/cfg/settings.json")? == "{broken"
+    }
+}
+
+test "settings: ytdlp fallback and updater gates respect defaults and validation" {
+    provide { std.sys.MemFs } {
+        assert !ytdlp_ready("")
+        assert !ytdlp_ready("yt-dlp")
+        std.sys.Fs.make_dir_all("/bin")?
+        std.sys.Fs.write_atomic("/bin/yt-dlp", std.bytes.of_str("#!/bin/sh").view_of())?
+        assert !ytdlp_ready("/bin/yt-dlp")
+        let fd = std.sys.Fs.open("/bin/yt-dlp", .Read)?
+        defer std.sys.Fs.close_quiet(move fd)
+        std.sys.set_file_mode(fd, 0o755u32)?
+        assert ytdlp_ready("/bin/yt-dlp")
+    }
+    let s = State {}
+    assert !s.prefs.check_updates && !s.prefs.ytdlp_fallback
+    let cmds = ui.Cmds.new<Msg>()
+    on(mut s, .Settings(.YtdlpFallback), mut cmds)
+    assert !s.prefs.ytdlp_fallback
+    on(mut s, .Settings(.CheckUpdates), mut cmds)
+    assert !s.prefs.check_updates
+    s.ytdlp_ok = true
+    s.has_updater = true
+    on(mut s, .Settings(.YtdlpFallback), mut cmds)
+    on(mut s, .Settings(.CheckUpdates), mut cmds)
+    assert s.prefs.ytdlp_fallback && s.prefs.check_updates
+}
+
+test "settings: mutations clamp values and sync youtube.json options" {
+    let s = State {}
+    let cmds = ui.Cmds.new<Msg>()
+    on(mut s, .Settings(.SkipSeconds(999)), mut cmds)
+    assert s.prefs.skip_seconds == 600 && s.prefs_dirty
+    on(mut s, .Settings(.TallestVideo(1080)), mut cmds)
+    assert s.prefs.tallest_video == 1080
+    on(mut s, .Settings(.GuideRows(-20)), mut cmds)
+    assert s.prefs.guide_rows == 1
+    on(mut s, .Settings(.Autoplay), mut cmds)
+    assert !s.tube.kept.autoplay && s.tube.owes
+    on(mut s, .Settings(.Captions), mut cmds)
+    assert s.tube.kept.captions && s.tube.owes
+}

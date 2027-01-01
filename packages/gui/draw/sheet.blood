@@ -50,18 +50,13 @@ priv fn draw_kv_rows(mut v: ui.View<Msg>, rows: Vec<(str, str)>) {
     }
 }
 
-priv fn draw_settings_stub(mut v: ui.View<Msg>) {
-    v.col("body", ui.Box { gap: 10.0, pad: ui.Insets.xy(20.0, 18.0) }) { v =>
-        line(mut v, "a", "Settings are stored in ~/.config/bloodytube/settings.json.", .Fill, type_of(14.5, REGULAR, TEXT))
-        line(mut v, "b", "Full in-app settings controls are coming in the next update.", .Fill, type_of(13.5, REGULAR, DIM))
-    }
-}
-
 fn draw_sheet(mut v: ui.View<Msg>, look: Covers, s: State) {
     if s.sheet == .None { return }
     draw_behind(mut v)
-    let w = std.f32.min(SHEET_W, s.w - 40.0)
-    let h = std.f32.min(SHEET_H, s.h - 60.0)
+    let want_w = if s.sheet == .Settings { SET_W } else { SHEET_W }
+    let want_h = if s.sheet == .Settings { SET_H } else { SHEET_H }
+    let w = std.f32.min(want_w, s.w - 40.0)
+    let h = std.f32.min(want_h, s.h - 60.0)
     let title = match s.sheet {
         .Shortcuts => "Keyboard Shortcuts"
         .Licenses => "Licenses"
@@ -74,7 +69,7 @@ fn draw_sheet(mut v: ui.View<Msg>, look: Covers, s: State) {
             match s.sheet {
                 .Shortcuts => draw_kv_rows(mut v, shortcut_rows())
                 .Licenses => draw_kv_rows(mut v, license_rows())
-                .Settings => draw_settings_stub(mut v)
+                .Settings => draw_settings_panel(mut v, look, s)
                 .None => {}
             }
         }
