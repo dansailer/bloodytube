@@ -12,6 +12,7 @@ pub struct Lock {
     pub helper: str = ""
     pub dir: str = ""
     pub patient: bool = false
+    pub fallback: str = ""
     script: str = ""
     stamp: u64 = 0
     strikes: u64 = 0

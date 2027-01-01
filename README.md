@@ -115,6 +115,8 @@ The Mac app opens on YouTube. The **YouTube | Music** switch at the top right, o
 - `hover_previews`: `false` stops the short silent preview of the video under the pointer.
 - `low_memory`: keeps fewer pictures and turns the previews off.
 - `check_updates`: looks for a new version on GitHub. It works only in a build that includes the updater; the download here does not.
+- `ytdlp_fallback`: `true` lets BloodyTube fall back to yt-dlp for songs it cannot open itself. It is `false` by default.
+- `ytdlp_path`: the full path of the one yt-dlp to run, such as `/opt/homebrew/bin/yt-dlp`. It must be absolute and name a file that can be run. The fallback stays off while it is empty, and `PATH` is never searched.
 
 ## Speed
 
@@ -192,7 +194,7 @@ install -m 755 linux/bloodytube-signin linux/bloodytube-unlock out/
 
 The package names are for Ubuntu and Debian. The session is kept in your keyring. Without `bloodytube-signin` the app opens as a guest.
 
-If [yt-dlp](https://github.com/yt-dlp/yt-dlp) is installed, BloodyTube falls back to it for songs it cannot open itself.
+BloodyTube can fall back to [yt-dlp](https://github.com/yt-dlp/yt-dlp) for songs it cannot open itself, but only when `ytdlp_fallback` is `true` and `ytdlp_path` in `settings.json` names it by its full path (see Settings).
 
 ### Try it offline
 

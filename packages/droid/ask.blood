@@ -43,7 +43,7 @@ priv fn find_sound(a: Ask) -> str needs { http.Client, innertube.SixLine, std.ta
         if (try innertube.glimpse_stream(a.guest, a.id)).ok() is .Some(stream) { return std.json.encode(Sound { guest: a.guest.clone(), stream }) }
     }
     let guest = a.guest.clone()
-    let stream = innertube.resolve_stream(mut guest, a.id)?
+    let stream = innertube.resolve_stream(mut guest, a.id, "")?
     std.json.encode(Sound { guest, stream })
 }
 

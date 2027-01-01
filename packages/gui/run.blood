@@ -234,13 +234,14 @@ pub struct Launch {
     pub unlocker: str = ""
     pub updater: str = ""
     pub player: str = ""
+    pub fallback: str = ""
     pub silent: bool = false
     pub by_hand: bool = false
     pub tallest: u64 = 2160
 }
 
 priv fn Launch.lock(k: Launch, patient: bool) -> innertube.Lock {
-    innertube.Lock { helper: k.unlocker.clone(), dir: k.player.clone(), patient }
+    innertube.Lock { helper: k.unlocker.clone(), dir: k.player.clone(), patient, fallback: k.fallback.clone() }
 }
 
 priv fn note_visibility(l: Lines, mut s: State, mut was_seen: bool) needs { Glass, std.os.Libc } {

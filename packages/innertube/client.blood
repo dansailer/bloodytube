@@ -425,9 +425,29 @@ fn run_within(cmd: std.sys.Command, budget_ns: u64) -> Option<str> needs { std.s
     .Some(out.stdout.trim())
 }
 
-pub fn resolve_ytdlp(video_id: str) -> Option<core.StreamInfo> needs { std.sys.Process } {
+@derive(std.Json)
+priv struct FallbackPrefs {
+    pub ytdlp_fallback: bool = false
+    pub ytdlp_path: str = ""
+}
+
+// The one yt-dlp that may run: only when settings.json in `dir` turns the fallback on and names an
+// absolute path to a regular file that can be run. PATH is never searched. An empty `dir` means off.
+pub fn fallback_program(dir: str) -> str needs { std.sys.Fs } {
+    if dir.is_empty() { return "" }
+    let text = (try std.sys.Fs.read_text("$dir/settings.json")).ok() ?? ""
+    let .Some(prefs) = (try std.json.decode<FallbackPrefs>(text)).ok() else { return "" }
+    if !prefs.ytdlp_fallback || !prefs.ytdlp_path.starts_with("/") { return "" }
+    let .Some(found) = (try std.sys.Fs.resolve(prefs.ytdlp_path)).ok() else { return "" }
+    let .Some(st) = (try std.sys.Fs.stat(found)).ok() else { return "" }
+    if st.kind != .File || (st.mode & 0o111u16) == 0u16 { return "" }
+    found
+}
+
+pub fn resolve_ytdlp(video_id: str, program: str) -> Option<core.StreamInfo> needs { std.sys.Process } {
+    if program.is_empty() { return .None }
     let url = "https://music.youtube.com/watch?v=$video_id"
-    let cmd = std.sys.command("yt-dlp")
+    let cmd = std.sys.command(program)
     cmd.args = ["-f", "bestaudio", "-g", "--no-playlist", url]
     let .Some(found) = run_within(cmd, FALLBACK_BUDGET_NS) else { return .None }
     if !found.starts_with("http") { return .None }
@@ -462,12 +482,12 @@ pub fn glimpse_stream(guest: str, video_id: str) -> core.StreamInfo needs { http
     resolve_kind(guest, video_id)?
 }
 
-pub fn resolve_stream(mut guest: str, video_id: str) -> core.StreamInfo needs { http.Client, SixLine, std.tasks.Tasks, std.sys.Process } fails { Error } {
+pub fn resolve_stream(mut guest: str, video_id: str, fallback: str) -> core.StreamInfo needs { http.Client, SixLine, std.tasks.Tasks, std.sys.Process } fails { Error } {
     match try resolve_native(mut guest, video_id) {
         .Ok(info) => info.clone()
         .Err(.Cancelled) => fail Error.Cancelled
         .Err(e) => {
-            let .Some(info) = resolve_ytdlp(video_id) else { fail e.clone() }
+            let .Some(info) = resolve_ytdlp(video_id, fallback) else { fail e.clone() }
             info
         }
     }

@@ -62,7 +62,7 @@ priv fn play_stream(info: core.StreamInfo) -> Verdict needs { audio.Native, std.
 }
 
 priv fn check_song(mut guest: str, id: str) -> Verdict needs { http.Client, innertube.SixLine, std.tasks.Tasks, audio.Native, std.sys.Clock, std.sys.Process, std.sys.Stdio } {
-    match try innertube.resolve_stream(mut guest, id) {
+    match try innertube.resolve_stream(mut guest, id, "") {
         .Ok(info) => if info.from_fallback { note("stream", .Broken, "only yt-dlp could open $id") } else { play_stream(info) }
         .Err(e) => note("stream", judge(e), "$id: $e")
     }
