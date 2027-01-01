@@ -134,6 +134,8 @@ fn bind_keys(mut v: ui.View<Msg>, s: State) {
     if s.tube.on { return bind_tube_keys(mut v, s) }
     let mods = if on_mac() { ui.Mods { cmd: true } } else { ui.Mods { ctrl: true } }
     for (key, msg) in chords() { v.key(key, mods, msg.clone()) }
+    let shift_mods = if on_mac() { ui.Mods { cmd: true, shift: true } } else { ui.Mods { ctrl: true, shift: true } }
+    v.key(ch('c'), shift_mods, .CopyLink)
     if s.core.palette is .Some(_) || s.sheet != .None { return }
     for (key, msg) in plain_keys(s) { v.key(key, ui.Mods {}, msg.clone()) }
 }

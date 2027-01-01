@@ -238,6 +238,8 @@ priv fn State.tube_keys(s: State) -> Vec<(ui.KeyIn, Msg)> {
 fn bind_tube_keys(mut v: ui.View<Msg>, s: State) {
     let mods = if on_mac() { ui.Mods { cmd: true } } else { ui.Mods { ctrl: true } }
     for (key, msg) in tube_chords() { v.key(key, mods, msg.clone()) }
+    let shift_mods = if on_mac() { ui.Mods { cmd: true, shift: true } } else { ui.Mods { ctrl: true, shift: true } }
+    v.key(ch('c'), shift_mods, .CopyLink)
     if s.core.palette is .Some(_) || s.sheet != .None { return }
     for (key, msg) in s.tube_keys() { v.key(key, ui.Mods {}, msg.clone()) }
     if s.watching() { bind_player_keys(mut v) }

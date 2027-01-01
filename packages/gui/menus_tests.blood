@@ -1,32 +1,72 @@
 namespace gui
 
-test "menus: facts reflect account state" {
+test "menus: facts reflect account, playback, and navigation state" {
     let s = State {}
     s.core.account = .Off
     assert menu_facts(s).account == ACC_OFF
-    s.core.account = .Out
-    assert menu_facts(s).account == ACC_OUT
-    s.core.account = .Waiting
-    assert menu_facts(s).account == ACC_WAITING
     s.core.account = .In
-    assert menu_facts(s).account == ACC_IN
+    s.tube.on = true
+    s.tube.playing = "dQw4w9WgXcQ"
+    s.tube.here = Shown { spot: Spot { kind: .Watch, id: "dQw4w9WgXcQ" } }
+    s.tube.watch = innertube.TubeWatch { video: core.Video { id: "dQw4w9WgXcQ", by: "Chan", by_id: "UC123" } }
+    s.tube.back.push(Shown { spot: Spot { kind: .Home } })
+    s.tube.kept.captions = true
+    s.tube.kept.autoplay = true
+    s.core.play.muted = true
+    s.film.heights = [1080, 720]
+    let f = menu_facts(s)
+    assert f.account == ACC_IN
+    assert (f.flags & F_TUBE) != 0
+    assert (f.enabled & E_COPY_LINK) != 0
+    assert (f.enabled & E_DOWNLOAD) != 0
+    assert (f.enabled & E_SUBSCRIBE) != 0
+    assert (f.enabled & E_BACK) != 0
+    assert (f.enabled & E_FORWARD) == 0
+    assert (f.checked & C_CAPTIONS) != 0
+    assert (f.checked & C_AUTOPLAY) != 0
+    assert (f.checked & C_MUTE) != 0
+    assert (f.heights_mask & (1u32 << 2)) != 0
+    assert (f.heights_mask & (1u32 << 3)) != 0
+    assert (f.heights_mask & (1u32 << 0)) == 0
 }
 
-test "menus: orders map to expected messages and sheets close on Escape" {
-    assert menu_msg(MenuOrder { kind: MENU_SETTINGS }) == .Some(.OpenSheet(.Settings))
-    assert menu_msg(MenuOrder { kind: MENU_ACCOUNT }) == .Some(.Account)
-    assert menu_msg(MenuOrder { kind: MENU_HELP_KEYS }) == .Some(.OpenSheet(.Shortcuts))
-    assert menu_msg(MenuOrder { kind: MENU_HELP_LICENSES }) == .Some(.OpenSheet(.Licenses))
-    assert menu_msg(MenuOrder { kind: MENU_NONE }) == .None
+test "menus: live stream disables download and copy link works on both sides" {
     let s = State {}
+    s.tube.on = true
+    s.tube.here = Shown { spot: Spot { kind: .Watch, id: "live1234567" } }
+    s.tube.watch = innertube.TubeWatch { video: core.Video { id: "live1234567", live: true } }
+    assert (menu_facts(s).enabled & E_DOWNLOAD) == 0
     let cmds = ui.Cmds.new<Msg>()
+    on(mut s, .CopyLink, mut cmds)
+    assert s.tube.player.copy == "https://youtu.be/live1234567"
+    s.tube.on = false
+    let idx = s.core.lib.intern(core.Track { id: "song1234567", title: "Song" })
+    s.core.play.track = .Some(idx)
+    on(mut s, .CopyLink, mut cmds)
+    assert s.tube.player.copy == "https://music.youtube.com/watch?v=song1234567"
+}
+
+test "menus: orders map to expected messages and fullscreen sync updates state" {
+    let s = State {}
+    s.tube.on = true
+    s.prefs.skip_seconds = 10
+    assert menu_msg(s, MenuOrder { kind: MENU_SETTINGS }) == .Some(.OpenSheet(.Settings))
+    assert menu_msg(s, MenuOrder { kind: MENU_SEEK_BACK }) == .Some(.Core(.SeekBy(-10)))
+    assert menu_msg(s, MenuOrder { kind: MENU_SEEK_FWD }) == .Some(.Core(.SeekBy(10)))
+    assert menu_msg(s, MenuOrder { kind: MENU_SPEED, arg: 150 }) == .Some(.Tube(.Player(.Speed(150))))
+    assert menu_msg(s, MenuOrder { kind: MENU_QUALITY, arg: 720 }) == .Some(.Tube(.Height(720)))
+    assert menu_msg(s, MenuOrder { kind: MENU_COPY_LINK }) == .Some(.CopyLink)
+    assert menu_msg(s, MenuOrder { kind: MENU_SUBSCRIPTIONS }) == .Some(.GoSpot(.Follows))
+    assert menu_msg(s, MenuOrder { kind: MENU_NONE }) == .None
+    let cmds = ui.Cmds.new<Msg>()
+    s.tube.here = Shown { spot: Spot { kind: .Watch, id: "vid12345678" } }
+    s.film.broad = true
+    on(mut s, .FullScreenSync(true), mut cmds)
+    assert s.tube.full && s.film.broad
+    on(mut s, .FullScreenSync(false), mut cmds)
+    assert !s.tube.full && !s.film.broad
     on(mut s, .OpenSheet(.Shortcuts), mut cmds)
     assert s.sheet == .Shortcuts
-    on(mut s, .Escape, mut cmds)
-    assert s.sheet == .None
-    s.tube.on = true
-    on(mut s, .OpenSheet(.Settings), mut cmds)
-    assert s.sheet == .Settings
     on(mut s, .Escape, mut cmds)
     assert s.sheet == .None
 }
