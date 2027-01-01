@@ -14,6 +14,7 @@ concurrency:
 
 env:
   BLOOD_VERSION: 0.0.29
+  BLOOD_INSTALLER_SHA256: aa370ee4ec5204e7c76273840e27af55ca55a72f8171f29de323aae0ad6a2a6e
 
 jobs:
   mac:
@@ -27,7 +28,9 @@ jobs:
           key: ffmpeg-${{ runner.arch }}-${{ hashFiles('scripts/ffmpeg') }}
       - name: Install Blood
         run: |
-          curl -fsSL "https://github.com/anomalyco/blood/raw/v$BLOOD_VERSION/tools/install/install.sh" | sh -s -- --version "$BLOOD_VERSION"
+          curl -fsSL "https://github.com/anomalyco/blood/raw/v$BLOOD_VERSION/tools/install/install.sh" -o "$RUNNER_TEMP/blood-install.sh"
+          echo "$BLOOD_INSTALLER_SHA256  $RUNNER_TEMP/blood-install.sh" | shasum -a 256 -c -
+          sh "$RUNNER_TEMP/blood-install.sh" --version "$BLOOD_VERSION"
           echo "$HOME/.blood/bin" >> "$GITHUB_PATH"
       - run: blood pkg fetch
       - name: Build FFmpeg and put it where Homebrew would
