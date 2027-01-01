@@ -2,8 +2,10 @@ namespace gui
 
 test "settings: save_prefs writes atomically with 0600 and skips demo mode" {
     provide { std.sys.Host } {
-        let dir = std.sys.Fs.make_temp_dir("bt-prefs-test")?
-        defer { let _ = try std.sys.Fs.remove_dir_all(dir) }
+        let dir = "/tmp/bloodytube-prefs-test"
+        let _ = try std.sys.Fs.remove_tree(dir)
+        defer { let _ = try std.sys.Fs.remove_tree(dir) }
+        std.sys.Fs.make_dir_all(dir)?
         let s = State {}
         s.prefs.skip_seconds = 15
         s.prefs_dirty = true
@@ -37,8 +39,10 @@ test "settings: corrupt settings.json is never overwritten" {
 
 test "settings: ytdlp fallback and updater gates respect defaults and validation" {
     provide { std.sys.Host } {
-        let dir = std.sys.Fs.make_temp_dir("bt-ytdlp-test")?
-        defer { let _ = try std.sys.Fs.remove_dir_all(dir) }
+        let dir = "/tmp/bloodytube-ytdlp-test"
+        let _ = try std.sys.Fs.remove_tree(dir)
+        defer { let _ = try std.sys.Fs.remove_tree(dir) }
+        std.sys.Fs.make_dir_all(dir)?
         assert !ytdlp_ready("")
         assert !ytdlp_ready("yt-dlp")
         assert !ytdlp_ready(dir)
