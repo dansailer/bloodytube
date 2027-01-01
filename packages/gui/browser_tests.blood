@@ -1,0 +1,74 @@
+namespace gui
+
+test "browser: strict ID validation blocks injection and accepts valid YouTube IDs" {
+    assert is_safe_yt_id("dQw4w9WgXcQ")
+    assert is_safe_yt_id("UC_x5XG1OV2P6uZZ5FSM9Ttw")
+    assert is_safe_yt_id("PL-123_abc")
+    assert !is_safe_yt_id("")
+    assert !is_safe_yt_id("abc/def")
+    assert !is_safe_yt_id("abc?foo=1")
+    assert !is_safe_yt_id("abc&t=1")
+    assert !is_safe_yt_id("abc def")
+    assert !is_safe_yt_id("javascript:alert(1)")
+}
+
+test "browser: URLs built for YouTube watch, channel, playlist, and Music track" {
+    let s = State {}
+    s.tube.on = true
+    assert browser_url(s, false) is .None
+    assert browser_url(s, true) is .None
+
+    s.tube.here.spot = Spot { kind: .Watch, id: "dQw4w9WgXcQ" }
+    s.core.play.pos_ms = 95_400
+    assert browser_url(s, false) == .Some("https://www.youtube.com/watch?v=dQw4w9WgXcQ")
+    assert browser_url(s, true) == .Some("https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=95s")
+    let f = menu_facts(s)
+    assert f.enabled & E_OPEN_BROWSER != 0
+    assert f.enabled & E_OPEN_BROWSER_TIME != 0
+
+    let cmds = ui.Cmds.new<Msg>()
+    on(mut s, .OpenBrowser(true), mut cmds)
+    assert s.pending_url == "https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=95s"
+
+    s.tube.here.spot = Spot { kind: .Channel, id: "UC123_abc" }
+    s.tube.playing = ""
+    assert browser_url(s, false) == .Some("https://www.youtube.com/channel/UC123_abc")
+    assert browser_url(s, true) is .None
+
+    s.tube.here.spot = Spot { kind: .List, id: "PL999" }
+    assert browser_url(s, false) == .Some("https://www.youtube.com/playlist?list=PL999")
+    assert browser_url(s, true) is .None
+
+    s.tube.here.spot = Spot { kind: .Watch, id: "bad/id?x=1" }
+    assert browser_url(s, false) is .None
+
+    s.tube.on = false
+    let idx = s.core.lib.intern(core.Track { id: "song123", title: "Demo" })
+    s.core.play.track = .Some(idx)
+    s.core.play.pos_ms = 42_000
+    assert browser_url(s, false) == .Some("https://music.youtube.com/watch?v=song123")
+    assert browser_url(s, true) == .Some("https://music.youtube.com/watch?v=song123&t=42s")
+}
+
+test "browser: reload enabled on YouTube browsing pages and Music Home, disabled on watch and shorts" {
+    let s = State {}
+    s.tube.on = true
+    for kind in [SpotKind.Home, .Topic, .Found, .Channel, .List, .Follows, .Past, .Likes] {
+        s.tube.here.spot = Spot { kind }
+        assert can_reload_page(s)
+        assert menu_facts(s).enabled & E_RELOAD != 0
+    }
+    for kind in [SpotKind.Watch, .Shorts, .Saved] {
+        s.tube.here.spot = Spot { kind }
+        assert !can_reload_page(s)
+        assert menu_facts(s).enabled & E_RELOAD == 0
+    }
+
+    s.tube.on = false
+    s.core.page = .Home
+    assert can_reload_page(s)
+    assert menu_facts(s).enabled & E_RELOAD != 0
+    s.core.page = .Search
+    assert !can_reload_page(s)
+    assert menu_facts(s).enabled & E_RELOAD == 0
+}

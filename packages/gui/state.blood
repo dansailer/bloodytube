@@ -60,7 +60,9 @@ pub enum Msg {
     GoSpot(SpotKind),
     FullScreenSync(bool),
     Settings(SettingsMsg)
-    Saved(SavedMsg),
+    Saved(SavedMsg)
+    OpenBrowser(bool)
+    ReloadPage,
 }
 
 @derive(Copy, Eq)
@@ -133,6 +135,7 @@ pub struct State {
     pub edit_search_name: str = ""
     pub edit_search_query: str = ""
     pub new_search_query: str = ""
+    pub pending_url: str = ""
 }
 
 pub struct Thing {

@@ -207,7 +207,7 @@ fn draw_theatre(mut v: ui.View<Msg>, look: Covers, s: State) {
 }
 
 priv fn tube_chords() -> Vec<(ui.KeyIn, Msg)> {
-    [(ch('l'), .FocusAsk), (ch('k'), .FocusAsk), (ch('q'), .Core(.Quit)), (ch('['), .Back), (ch(']'), .Ahead), (ch('1'), .Tube(.Visit(Spot {}))), (ch('3'), .Save(.Show)), (ch('f'), .FullScreen), (ch(','), .OpenSheet(.Settings)), (.Left, .Back), (.Right, .Ahead)]
+    [(ch('l'), .FocusAsk), (ch('k'), .FocusAsk), (ch('q'), .Core(.Quit)), (ch('['), .Back), (ch(']'), .Ahead), (ch('1'), .Tube(.Visit(Spot {}))), (ch('3'), .Save(.Show)), (ch('f'), .FullScreen), (ch(','), .OpenSheet(.Settings)), (ch('r'), .ReloadPage), (.Left, .Back), (.Right, .Ahead)]
 }
 
 priv fn State.tall_keys(s: State) -> (Msg, Msg) {

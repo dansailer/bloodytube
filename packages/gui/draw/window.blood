@@ -94,6 +94,7 @@ priv fn chords() -> Vec<(ui.KeyIn, Msg)> {
         (ch('3'), .Go(.Saved)),
         (ch('f'), .FullScreen),
         (ch(','), .OpenSheet(.Settings)),
+        (ch('r'), .ReloadPage),
         (.Left, .Core(.Prev)),
         (.Right, .Core(.Next)),
         (.Up, .Core(.VolumeBy(5))),
