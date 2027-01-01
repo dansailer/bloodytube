@@ -1,5 +1,6 @@
 #import <Cocoa/Cocoa.h>
 #import <QuartzCore/CAMetalLayer.h>
+#import <QuartzCore/CATransaction.h>
 #import <objc/runtime.h>
 #include <stdatomic.h>
 #import <CoreVideo/CoreVideo.h>
