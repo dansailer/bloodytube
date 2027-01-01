@@ -20,7 +20,8 @@ test "explore: default order, hiding individual and all topics, and heading visi
 }
 
 test "explore: reorder, deduplication, unknown keys dropped, and reset" {
-    let .Some(p) = read_prefs("{"explore_order":["Podcasts","bogus","podcasts","Music"],"hidden_explore":["News","nope","news"]}") else { assert false; return }
+    let raw = "{\"explore_order\":[\"Podcasts\",\"bogus\",\"podcasts\",\"Music\"],\"hidden_explore\":[\"News\",\"nope\",\"news\"]}"
+    let .Some(p) = read_prefs(raw) else { assert false; return }
     assert p.explore_order == ["podcasts", "music"]
     assert p.hidden_explore == ["news"]
     let ord = ordered_explore(p)
