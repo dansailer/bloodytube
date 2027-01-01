@@ -12,31 +12,25 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
-env:
-  BLOOD_VERSION: 0.0.29
-  BLOOD_INSTALLER_SHA256: aa370ee4ec5204e7c76273840e27af55ca55a72f8171f29de323aae0ad6a2a6e
-
 jobs:
   mac:
     runs-on: macos-26
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: jdx/mise-action@186c1e6956aee58542de6e7351b962c1cfdb5f59 # v5.9.0
+        with:
+          version: 2026.12.23
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: out/ffmpeg
           key: ffmpeg-${{ runner.arch }}-${{ hashFiles('scripts/ffmpeg') }}
-      - name: Install Blood
-        run: |
-          curl -fsSL "https://github.com/anomalyco/blood/raw/v$BLOOD_VERSION/tools/install/install.sh" -o "$RUNNER_TEMP/blood-install.sh"
-          echo "$BLOOD_INSTALLER_SHA256  $RUNNER_TEMP/blood-install.sh" | shasum -a 256 -c -
-          sh "$RUNNER_TEMP/blood-install.sh" --version "$BLOOD_VERSION"
-          echo "$HOME/.blood/bin" >> "$GITHUB_PATH"
-      - run: blood pkg fetch
+      - run: mise run lint-actions
+      - run: mise run fetch
       - name: Build FFmpeg and put it where Homebrew would
         run: |
-          scripts/ffmpeg
+          mise run ffmpeg
           ln -sfn "$PWD"/out/ffmpeg/include/* /opt/homebrew/include/
           ln -sfn "$PWD"/out/ffmpeg/lib/lib* /opt/homebrew/lib/
-      - run: scripts/test-macos
-      - run: blood test --skip-tag sound
+      - run: mise run test-macos
+      - run: mise run test

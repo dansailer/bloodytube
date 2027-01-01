@@ -1,0 +1,85 @@
+# `mise install` sets up the pinned tools, `mise tasks` lists tasks, `mise run <task>` runs one. CI runs the same tasks.
+[settings]
+lockfile = true
+
+[tools]
+# Blood 0.0.29 from its GitHub release. mise.lock records the SHA-256 of each archive
+# (linux-x64, linux-arm64, macos-arm64); they match the release's SHA256SUMS.txt.
+"github:anomalyco/blood" = "0.0.29"
+arbitre = "3.3.0"
+
+[tasks.fetch]
+description = "Download the Blood packages pinned in package.lock and verify them"
+run = "blood pkg fetch"
+
+[tasks.build]
+description = "Build the desktop app: out/bloodytube-gui"
+depends = ["fetch"]
+run = "mkdir -p out && blood build gui.main --opt 3 -o out/bloodytube-gui"
+
+[tasks.build-tui]
+description = "Build the terminal app: out/bloodytube"
+depends = ["fetch"]
+run = "mkdir -p out && blood build bloodytube.main --opt 3 -o out/bloodytube"
+
+[tasks.run]
+description = "Build and start the desktop app (extra arguments go to the app, e.g. mise run run -- --demo fixtures)"
+depends = ["build"]
+run = './out/bloodytube-gui "$@"'
+
+[tasks.run-tui]
+description = "Build and start the terminal app (extra arguments go to the app)"
+depends = ["build-tui"]
+run = './out/bloodytube "$@"'
+
+[tasks.typecheck]
+description = "Typecheck the Blood code: blood check"
+depends = ["fetch"]
+run = "blood check"
+
+[tasks.lint]
+description = "Lint the Blood code: blood lint packages"
+depends = ["fetch"]
+run = "blood lint packages"
+
+[tasks.test]
+description = "Run the Blood tests without the sound-device tests, as CI does"
+depends = ["fetch"]
+run = "blood test --skip-tag sound"
+
+[tasks.comments]
+description = "Check that the Blood and C code in packages carries no comments"
+run = "python3 scripts/no_comments.py packages"
+
+[tasks.ffmpeg]
+description = "Build the audio-only FFmpeg into out/ffmpeg (downloads a pinned, checksum-verified source tarball)"
+run = "scripts/ffmpeg"
+
+[tasks.test-macos]
+description = "Mac only: run the Objective-C helper tests and the updater tests (scripts/test-macos)"
+run = "scripts/test-macos"
+
+[tasks.package-macos]
+description = "Mac only: build out/BloodyTube.dmg (scripts/package-macos; UPDATER=1, CODESIGN_IDENTITY, VERSION and OWN pass through)"
+depends = ["fetch"]
+run = "scripts/package-macos"
+
+[tasks.package-linux]
+description = "Linux only: build out/BloodyTube-<arch>.deb in the dev container (scripts/package-linux; VERSION passes through)"
+depends = ["fetch"]
+run = "scripts/package-linux"
+
+[tasks.lint-actions]
+description = "Lint and security-audit GitHub Actions workflows with arbitre"
+run = "arbitre"
+
+[tasks.check]
+description = "Run every check that works on this computer (the Mac helper tests only on a Mac)"
+run = """
+mise run lint-actions
+mise run typecheck
+mise run lint
+mise run comments
+mise run test
+if [ "$(uname -s)" = Darwin ]; then mise run test-macos; fi
+"""

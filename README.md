@@ -149,20 +149,35 @@ It plays straight to AudioToolbox on the Mac and PulseAudio or PipeWire on Linux
 
 The Mac and Linux apps are written in [Blood](https://blood-lang.org) `0.0.29`. The Android app has its own interface in Kotlin and shares the Blood code that talks to YouTube.
 
-### Mac
+### Tools
 
-Install Blood, the Xcode Command Line Tools and FFmpeg (`brew install ffmpeg`), then:
+[mise](https://mise.jdx.dev) installs the pinned tools: Blood `0.0.29` and arbitre, which checks the GitHub Actions workflows. `mise.lock` records the SHA-256 of every download for Linux x64, Linux arm64 and Mac arm64, and mise refuses an archive that does not match. The Blood checksums are the ones in the release's `SHA256SUMS.txt`.
+
+Use a recent mise, such as 2026.12.23, which CI and the dev container use. If you do not have mise yet, install it with Homebrew (`brew install mise`) or from <https://mise.jdx.dev/getting-started.html>. Then, in this folder:
 
 ```sh
-blood build gui.main --opt 3 -o out/bloodytube-gui && ./out/bloodytube-gui
-blood build bloodytube.main --opt 3 -o out/bloodytube && ./out/bloodytube
+mise install    # installs Blood 0.0.29 and arbitre
+mise tasks      # lists the tasks below
+mise run check  # runs the checks
 ```
 
-The first line is the desktop app, the second the terminal one. Signing in needs the packaged app: `scripts/package-macos` makes `out/BloodyTube.dmg`, the same installer as the download.
+mise asks you to trust `mise.toml` the first time; answer yes, or run `mise trust`. To call `blood` directly, activate mise in your shell (see the mise docs); otherwise put `mise exec --` in front of a command such as `blood --version`.
+
+### Mac
+
+Install mise, the Xcode Command Line Tools (`xcode-select --install`) and FFmpeg (`brew install ffmpeg`), then run `mise install` and:
+
+```sh
+mise run build      # the desktop app: out/bloodytube-gui
+mise run run        # builds and starts it
+mise run build-tui  # the terminal app: out/bloodytube
+```
+
+The same builds without mise tasks are `blood build gui.main --opt 3 -o out/bloodytube-gui` and `blood build bloodytube.main --opt 3 -o out/bloodytube`. Signing in needs the packaged app: `mise run package-macos` (or `scripts/package-macos`) makes `out/BloodyTube.dmg`, the same installer as the download. `UPDATER=1 mise run package-macos` includes the updater.
 
 ### Android
 
-Install Blood, Android Studio and the Android NDK `27.1.12297006`, then:
+Install Blood (for example with `mise install`, which puts it on `PATH` once mise is activated), Android Studio and the Android NDK `27.1.12297006`, then:
 
 ```sh
 cd android
@@ -174,11 +189,11 @@ The app lands in `android/app/build/outputs/apk/release`. It is signed with your
 
 ### Linux
 
-The dev container has everything needed:
+The dev container has everything needed, including mise and the Blood it installs:
 
 ```sh
 devcontainer up --workspace-folder .
-devcontainer exec --workspace-folder . blood build gui.main --opt 3 -o out/bloodytube-gui
+devcontainer exec --workspace-folder . mise run build
 devcontainer exec --workspace-folder . ./out/bloodytube-gui
 ```
 
