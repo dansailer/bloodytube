@@ -120,7 +120,7 @@ priv fn film_arrives(b: Booth, tallest: u64, wide: u64, high: u64) { let _ = b.n
 priv fn film_refused(b: Booth, tallest: u64) { let _ = b.news.try_send(.Lost { id: "v1", tallest, passing: true }) }
 
 priv fn film_booth() -> Booth {
-    Booth { deck: video.Deck.open(true), asks: std.sync.Channel.unbounded(), news: std.sync.Channel.unbounded(), chip: false, cores: 8, tallest: 720 }
+    Booth { deck: std.sync.Shared.new(video.Deck.open(true)), asks: std.sync.Channel.unbounded(), news: std.sync.Channel.unbounded(), chip: false, cores: 8, tallest: 720 }
 }
 
 test "quality: a choice is obeyed over room and settings, switches while playing and goes back to automatic" {
@@ -140,7 +140,7 @@ test "quality: a choice is obeyed over room and settings, switches while playing
         assert heights_asked(b) == [1080] && p.loaded && p.height == 720
         film_arrives(b, 1080, 1920, 1080)
         p.turn(b, mut s, true)
-        assert p.height == 1080 && b.deck.look().clock_us == 61_000_000
+        assert p.height == 1080 && b.deck.with { d => d.look() }.clock_us == 61_000_000
         s.film.room = 300
         for _ in 0..4 { p.pace.note_stall() }
         p.turn(b, mut s, true)

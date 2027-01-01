@@ -74,7 +74,7 @@ fn Lines.release(move l: Lines) {
 
 priv fn Lines.hang_up(l: Lines) needs { std.sys.Clock, video.Chip } {
     l.lanes.close()
-    l.booth.deck.hang_up()
+    l.booth.deck.with { d => d.hang_up() }
     std.sync.Channel.close(l.booth.asks)
     std.sync.Channel.close(l.doors)
     std.sync.Channel.close(l.chores)
@@ -284,7 +284,7 @@ priv fn sync_window(mut r: ui.app.Runner<Pane, Msg>, l: Lines, mut look: Covers,
 priv fn show_film(mut r: ui.app.Runner<Pane, Msg>, b: Booth, mut look: Covers, mut p: Projector, mut s: State, seen: bool) needs { ui.WindowHost, ui.MacUnsafeHost, std.sys.Clock, video.Chip } {
     look.thin(s.prefs.low_memory || s.has_picture())
     s.film.room = s.film_room()
-    b.deck.fit_window(s.film.room)
+    b.deck.with { d => d.fit_window(s.film.room) }
     let was = s.film.lost
     p.turn(b, mut s, seen)
     carry_picture(mut r, b, mut p, mut s)
@@ -348,7 +348,7 @@ priv fn run_lanes(mut s: State, l: Lines, launch: Launch) -> u8 needs { ui.Windo
             let hints = fork { hints_worker(l.hint_asks, l.hint_news, l.wake) }
             let saves = fork { save_worker(if launch.save.is_empty() { "" } else { "${launch.save}/saved" }, l.saves, l.wake) }
             let films = fork { film_worker(l.booth.asks, l.booth.news, l.wake) }
-            let screen = fork { video.run_deck(l.booth.deck, l.booth.cores) }
+            let screen = fork { l.booth.deck.with { d => video.run_deck(d, l.booth.cores) } }
             let sound = fork { lanes.audio_worker(launch.silent, l.lanes) }
             status = window_loop(mut s, l, launch)
             l.hang_up()
