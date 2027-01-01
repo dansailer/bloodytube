@@ -75,7 +75,6 @@ priv fn keep_private(path: str, mode: u32) needs { std.sys.Fs } {
     let _ = try std.sys.set_file_mode(fd, mode)
 }
 
-// History, likes, downloads and settings are for this user only: the folder is 0700 and its files 0600.
 pub fn keep_config_private(dir: str) needs { std.sys.Fs } {
     if dir.is_empty() { return }
     keep_private(dir, 0o700u32)
