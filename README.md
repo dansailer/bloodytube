@@ -143,12 +143,13 @@ mise asks you to trust `mise.toml` the first time; answer yes, or run `mise trus
 Install mise, the Xcode Command Line Tools (`xcode-select --install`) and FFmpeg (`brew install ffmpeg`), then run `mise install` and:
 
 ```sh
-mise run build      # the desktop app: out/bloodytube-gui
-mise run run        # builds and starts it
-mise run build-tui  # the terminal app: out/bloodytube
+mise run build         # the desktop app: out/bloodytube-gui
+mise run build-helper  # the sign-in helper: out/bloodytube-signin
+mise run run           # builds the app and the sign-in helper, then starts it
+mise run build-tui     # the terminal app: out/bloodytube
 ```
 
-The same builds without mise tasks are `blood build gui.main --opt 3 -o out/bloodytube-gui` and `blood build bloodytube.main --opt 3 -o out/bloodytube`. Signing in needs the packaged app: `mise run package-macos` (or `scripts/package-macos`) makes `out/BloodyTube.dmg`, the same installer as the download. `UPDATER=1 mise run package-macos` includes the updater.
+The same builds without mise tasks are `blood build gui.main --opt 3 -o out/bloodytube-gui` and `blood build bloodytube.main --opt 3 -o out/bloodytube`. Signing in works with `mise run run`: use **Sign in** at the bottom of the left sidebar. To install the app, run `mise run package-macos` (or `scripts/package-macos`), which makes `out/BloodyTube.dmg`, the same installer as the download. `UPDATER=1 mise run package-macos` includes the updater.
 
 ### Android
 

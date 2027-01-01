@@ -17,6 +17,10 @@ description = "Build the desktop app: out/bloodytube-gui"
 depends = ["fetch"]
 run = "mkdir -p out && blood build gui.main --opt 3 -o out/bloodytube-gui"
 
+[tasks.build-helper]
+description = "Mac only: build the sign-in helper next to the desktop app, out/bloodytube-signin (skipped on other systems)"
+run = "scripts/build-helper"
+
 [tasks.build-tui]
 description = "Build the terminal app: out/bloodytube"
 depends = ["fetch"]
@@ -24,7 +28,7 @@ run = "mkdir -p out && blood build bloodytube.main --opt 3 -o out/bloodytube"
 
 [tasks.run]
 description = "Build and start the desktop app (extra arguments go to the app, e.g. mise run run -- --demo fixtures)"
-depends = ["build"]
+depends = ["build", "build-helper"]
 run = './out/bloodytube-gui "$@"'
 
 [tasks.run-tui]

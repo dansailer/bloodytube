@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+
+if [ "$(uname -s)" != Darwin ]; then
+  echo "build-helper: skipped, macOS only"
+  exit 0
+fi
+
+BIN="${1:-out}"
+mkdir -p "$BIN"
+
+clang -fobjc-arc -O2 -Wall -Wextra -Wno-unused-parameter -mmacosx-version-min=15.0 \
+  -framework Cocoa -framework WebKit -framework Security macos/signin.m -o "$BIN/bloodytube-signin"

@@ -32,5 +32,6 @@ jobs:
           mise run ffmpeg
           ln -sfn "$PWD"/out/ffmpeg/include/* /opt/homebrew/include/
           ln -sfn "$PWD"/out/ffmpeg/lib/lib* /opt/homebrew/lib/
+      - run: mise run build-helper
       - run: mise run test-macos
       - run: mise run test

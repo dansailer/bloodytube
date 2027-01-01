@@ -35,8 +35,7 @@ rm -rf "$STAGE" "$ICONS"
 mkdir -p "$BIN" "$RES" "$ICONS"
 
 blood build gui.main --opt 3 -o "$BIN/bloodytube-gui"
-clang -fobjc-arc -O2 -Wall -Wextra -Wno-unused-parameter -mmacosx-version-min=15.0 \
-  -framework Cocoa -framework WebKit -framework Security macos/signin.m -o "$BIN/bloodytube-signin"
+scripts/build-helper "$BIN"
 clang -fobjc-arc -O2 -Wall -Wextra -mmacosx-version-min=15.0 \
   -framework Foundation -framework JavaScriptCore macos/unlock.m -o "$BIN/bloodytube-unlock"
 [ "$UPDATER" = 0 ] || clang -fobjc-arc -O2 -Wall -Wextra -Wno-unused-parameter -mmacosx-version-min=15.0 \
