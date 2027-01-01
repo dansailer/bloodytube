@@ -44,6 +44,8 @@ fn draw_found_head(mut v: ui.View<Msg>, look: Covers, s: State) {
     let picks = sift_picks()
     v.row("bar", ui.Box { h: px(SIFT_BAR), gap: 10.0, align: .Center, style: v.style(ui.Style { clip_children: true }) }) { v =>
         draw_big_choice(mut v, look, "filters", "sift", "Filters", f.open, .Tube(.Sift(.Open)))
+        let pinned = is_current_search_saved(s)
+        draw_big_choice(mut v, look, "pin", "pin", if pinned { "Saved" } else { "Save" }, pinned, .Saved(.ToggleCurrent))
         for i in f.on { draw_chip(mut v, "on$i", "${picks[i].label}  ×", false, 34.0, .Tube(.Sift(.Press(i)))) }
         if f.popular { draw_chip(mut v, "popular", "Popularity  ×", false, 34.0, .Tube(.Sift(.Popular(false)))) }
         if !f.is_plain() { draw_chip(mut v, "clear", "Reset", false, 34.0, .Tube(.Sift(.Clear))) }

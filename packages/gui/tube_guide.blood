@@ -41,7 +41,7 @@ pub struct Own {
 pub enum Crew { Lists, Channels }
 
 @derive(Eq)
-pub enum GuideRow { Head(str), First(u64), List(u64), Channel(u64), Topic(u64), More(Crew), Invite }
+pub enum GuideRow { Head(str), First(u64), List(u64), Channel(u64), Topic(u64), SavedSearch(u64), More(Crew), Invite }
 
 pub fn GuideRow.height(r: GuideRow) -> f32 {
     match r {
@@ -295,6 +295,11 @@ pub fn State.guide_rows(s: State) -> Vec<GuideRow> {
         out.push(.Head("Explore"))
         for i in exp { out.push(.Topic(i)) }
     }
+    let saved = tube_saved_searches(s)
+    if !saved.is_empty() {
+        out.push(.Head("Saved Searches"))
+        for i in 0..saved.len() { out.push(.SavedSearch(i)) }
+    }
     out
 }
 
@@ -330,5 +335,5 @@ pub fn State.unfold(mut s: State, crew: Crew) {
 
 fn State.guide_place(s: State) -> u64 {
     let own = s.tube.own
-    stamp([bits(s.tube.guide_off), own.lists.len(), s.fans().len(), s.tube.unfolded.len(), explore_stamp(s.prefs)])
+    stamp([bits(s.tube.guide_off), own.lists.len(), s.fans().len(), s.tube.unfolded.len(), explore_stamp(s.prefs), searches_stamp(s.saved_searches)])
 }

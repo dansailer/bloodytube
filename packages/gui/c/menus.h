@@ -45,7 +45,8 @@ enum {
     BYM_MENU_LIKED = 38,
     BYM_MENU_SEARCH = 39,
     BYM_MENU_FS_ENTER = 40,
-    BYM_MENU_FS_EXIT = 41
+    BYM_MENU_FS_EXIT = 41,
+    BYM_MENU_SAVE_SEARCH = 42
 };
 
 enum {
@@ -84,7 +85,8 @@ enum {
     BYM_E_SUBSCRIBE = 1u << 18,
     BYM_E_ADD_QUEUE = 1u << 19,
     BYM_E_BACK = 1u << 20,
-    BYM_E_FORWARD = 1u << 21
+    BYM_E_FORWARD = 1u << 21,
+    BYM_E_SAVE_SEARCH = 1u << 22
 };
 
 enum {
@@ -99,7 +101,8 @@ enum {
     BYM_C_AUTOPLAY = 1u << 8,
     BYM_C_VIDEO_MUSIC = 1u << 9,
     BYM_C_LIKE = 1u << 10,
-    BYM_C_SUBSCRIBE = 1u << 11
+    BYM_C_SUBSCRIBE = 1u << 11,
+    BYM_C_SAVE_SEARCH = 1u << 12
 };
 
 typedef struct {

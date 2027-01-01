@@ -59,7 +59,8 @@ pub enum Msg {
     CopyLink,
     GoSpot(SpotKind),
     FullScreenSync(bool),
-    Settings(SettingsMsg),
+    Settings(SettingsMsg)
+    Saved(SavedMsg),
 }
 
 @derive(Copy, Eq)
@@ -124,6 +125,14 @@ pub struct State {
     pub prefs_broken: bool = false
     pub ytdlp_ok: bool = false
     pub has_updater: bool = false
+    pub saved_searches: Vec<SavedSearch> = []
+    pub searches_dirty: bool = false
+    pub searches_broken: bool = false
+    pub deleted_search: Option<(u64, SavedSearch)> = .None
+    pub editing_search: u64 = 0
+    pub edit_search_name: str = ""
+    pub edit_search_query: str = ""
+    pub new_search_query: str = ""
 }
 
 pub struct Thing {

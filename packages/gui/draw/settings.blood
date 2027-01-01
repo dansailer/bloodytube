@@ -126,8 +126,47 @@ priv fn draw_explore_settings(mut v: ui.View<Msg>, look: Covers, s: State) {
     }
 }
 
+priv fn draw_saved_searches_settings(mut v: ui.View<Msg>, look: Covers, s: State) {
+    v.row("ssh", ui.Box { h: px(30.0), gap: 8.0, align: .Center }) { v =>
+        line(mut v, "t", "Saved Searches (${s.saved_searches.len()}/$MAX_SAVED_SEARCHES)", .Fill, type_of(14.0, HALF, TEXT))
+        if s.deleted_search is .Some(_) { draw_pill_btn(mut v, "undo", "Undo delete", true, false, .Saved(.UndoDelete)) }
+    }
+    v.row("ssadd", ui.Box { h: px(32.0), gap: 8.0, align: .Center }) { v =>
+        v.field("q", "Add YouTube search query...", s.new_search_query, ui.FieldSpec { h: px(30.0), style: v.style(field_style(13.5, 30.0, REGULAR)) }) { move t => .Saved(.NewQuery(t)) }
+        draw_pill_btn(mut v, "add", "Add", false, s.new_search_query.trim().is_empty(), .Saved(.AddNew))
+    }
+    if s.saved_searches.is_empty() {
+        line(mut v, "ssempty", "No saved searches yet. Click Save on any search results page.", .Fill, type_of(12.5, REGULAR, DIM))
+        return
+    }
+    v.col("sslist", ui.Box { gap: 4.0 }) { v =>
+        for i in 0..s.saved_searches.len() {
+            let item = s.saved_searches[i]
+            if s.editing_search == item.id {
+                v.row("sse$i", ui.Box { h: px(32.0), gap: 6.0, align: .Center }) { v =>
+                    v.field("en", "Label", s.edit_search_name, ui.FieldSpec { h: px(28.0), style: v.style(field_style(13.0, 28.0, REGULAR)) }) { move t => .Saved(.EditName(t)) }
+                    v.field("eq", "Query", s.edit_search_query, ui.FieldSpec { h: px(28.0), style: v.style(field_style(13.0, 28.0, REGULAR)) }) { move t => .Saved(.EditQuery(t)) }
+                    draw_pill_btn(mut v, "ok", "Save", true, s.edit_search_query.trim().is_empty(), .Saved(.SaveEdit))
+                    draw_pill_btn(mut v, "no", "Cancel", false, false, .Saved(.CancelEdit))
+                }
+            } else {
+                v.row("ss$i", ui.Box { h: px(30.0), gap: 6.0, align: .Center }) { v =>
+                    sign(mut v, look, "i", "pin", 18.0, 13.0, TEXT)
+                    let lbl = if item.name.is_empty() { item.query.clone() } else { "${item.name} (${item.query})" }
+                    line(mut v, "n", lbl, .Fill, type_of(13.0, REGULAR, TEXT))
+                    draw_pill_btn(mut v, "up", "Up", false, i == 0, .Saved(.Move(item.id, -1)))
+                    draw_pill_btn(mut v, "dn", "Down", false, i + 1 >= s.saved_searches.len(), .Saved(.Move(item.id, 1)))
+                    draw_pill_btn(mut v, "ed", "Edit", false, false, .Saved(.StartEdit(item.id)))
+                    draw_pill_btn(mut v, "rm", "Delete", false, false, .Saved(.Delete(item.id)))
+                }
+            }
+        }
+    }
+}
+
 priv fn draw_sidebar_extra(mut v: ui.View<Msg>, look: Covers, s: State) {
     draw_explore_settings(mut v, look, s)
+    draw_saved_searches_settings(mut v, look, s)
 }
 
 priv fn draw_sidebar_tab(mut v: ui.View<Msg>, look: Covers, s: State) {

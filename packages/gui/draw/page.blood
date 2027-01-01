@@ -146,6 +146,10 @@ priv fn draw_search_head(mut v: ui.View<Msg>, look: Covers, s: State, rows: Vec<
             v.describe_heading()
             draw_found_facts(mut v, s, rows)
         }
+        if !s.core.query.trim().is_empty() {
+            let pinned = is_current_search_saved(s)
+            draw_big_choice(mut v, look, "pin", "pin", if pinned { "Saved" } else { "Save" }, pinned, .Saved(.ToggleCurrent))
+        }
     }
 }
 

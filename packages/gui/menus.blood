@@ -42,6 +42,7 @@ pub const MENU_LIKED: u32 = 38
 pub const MENU_SEARCH: u32 = 39
 pub const MENU_FS_ENTER: u32 = 40
 pub const MENU_FS_EXIT: u32 = 41
+pub const MENU_SAVE_SEARCH: u32 = 42
 
 pub const ACC_OFF: u32 = 0
 pub const ACC_OUT: u32 = 1
@@ -75,6 +76,7 @@ pub const E_SUBSCRIBE: u32 = 262144
 pub const E_ADD_QUEUE: u32 = 524288
 pub const E_BACK: u32 = 1048576
 pub const E_FORWARD: u32 = 2097152
+pub const E_SAVE_SEARCH: u32 = 4194304
 
 pub const C_THEATRE: u32 = 1
 pub const C_NOW_PLAYING: u32 = 2
@@ -88,6 +90,7 @@ pub const C_AUTOPLAY: u32 = 256
 pub const C_VIDEO_MUSIC: u32 = 512
 pub const C_LIKE: u32 = 1024
 pub const C_SUBSCRIBE: u32 = 2048
+pub const C_SAVE_SEARCH: u32 = 4096
 
 @repr(C)
 @derive(Copy, Eq)
@@ -194,6 +197,7 @@ pub fn menu_facts(s: State) -> MenuFacts {
         | bit(!s.tube.on && has_track, E_ADD_QUEUE)
         | bit(back_ok, E_BACK)
         | bit(fwd_ok, E_FORWARD)
+        | bit(current_search_candidate(s) is .Some(_), E_SAVE_SEARCH)
     let looping = if s.tube.on { s.loops() } else { s.core.queue.repeat != .Off }
     let checked = bit(s.film.broad, C_THEATRE)
         | bit(!s.tube.on && s.staged(), C_NOW_PLAYING)
@@ -207,6 +211,7 @@ pub fn menu_facts(s: State) -> MenuFacts {
         | bit(s.core.clips.on, C_VIDEO_MUSIC)
         | bit(liked, C_LIKE)
         | bit(subbed, C_SUBSCRIBE)
+        | bit(is_current_search_saved(s), C_SAVE_SEARCH)
     MenuFacts {
         account
         flags
@@ -265,6 +270,7 @@ pub fn menu_msg(s: State, order: MenuOrder) -> Option<Msg> {
         39 => .Some(.FocusAsk)
         40 => .Some(.FullScreenSync(true))
         41 => .Some(.FullScreenSync(false))
+        42 => .Some(.Saved(.ToggleCurrent))
         _ => .None
     }
 }
