@@ -102,8 +102,32 @@ priv fn draw_video_tab(mut v: ui.View<Msg>, s: State) {
     draw_res_choices(mut v, "dl", "Download resolution", "Capped by max automatic resolution unless chosen manually", s.prefs.download_height, true)
 }
 
+priv fn draw_explore_settings(mut v: ui.View<Msg>, look: Covers, s: State) {
+    v.row("eh", ui.Box { h: px(32.0), align: .Center }) { v =>
+        line(mut v, "t", "Explore topics", .Fill, type_of(14.5, MEDIUM, TEXT))
+        draw_pill_btn(mut v, "rst", "Reset", false, false, .Settings(.ExploreReset))
+    }
+    let all = topics()
+    let ord = ordered_explore(s.prefs)
+    let hidden = tidy_explore_keys(s.prefs.hidden_explore)
+    v.col("elist", ui.Box { gap: 4.0 }) { v =>
+        for pos in 0..ord.len() {
+            let t = all[ord[pos]]
+            let key = topic_key(t)
+            let shown = !hidden.contains(key)
+            v.row("e$pos", ui.Box { h: px(30.0), gap: 6.0, align: .Center }) { v =>
+                sign(mut v, look, "i", t.sign, 20.0, 15.0, if shown { TEXT } else { DIM })
+                line(mut v, "n", t.name, .Fill, type_of(13.5, REGULAR, if shown { TEXT } else { DIM }))
+                draw_pill_btn(mut v, "up", "Up", false, pos == 0, .Settings(.ExploreMove(key.clone(), -1)))
+                draw_pill_btn(mut v, "dn", "Down", false, pos + 1 >= ord.len(), .Settings(.ExploreMove(key.clone(), 1)))
+                draw_pill_btn(mut v, "sh", if shown { "Show" } else { "Hide" }, shown, false, .Settings(.ExploreToggle(key)))
+            }
+        }
+    }
+}
+
 priv fn draw_sidebar_extra(mut v: ui.View<Msg>, look: Covers, s: State) {
-    if s.w < 0.0 { let _ = look.rev; let _ = v.width() }
+    draw_explore_settings(mut v, look, s)
 }
 
 priv fn draw_sidebar_tab(mut v: ui.View<Msg>, look: Covers, s: State) {

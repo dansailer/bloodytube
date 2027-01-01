@@ -290,8 +290,11 @@ pub fn State.guide_rows(s: State) -> Vec<GuideRow> {
     }
     s.push_crew(mut out, "Playlists", .Lists)
     s.push_crew(mut out, "Subscriptions", .Channels)
-    out.push(.Head("Explore"))
-    for i in 0..topics().len() { out.push(.Topic(i)) }
+    let exp = visible_explore(s.prefs)
+    if !exp.is_empty() {
+        out.push(.Head("Explore"))
+        for i in exp { out.push(.Topic(i)) }
+    }
     out
 }
 
@@ -327,5 +330,5 @@ pub fn State.unfold(mut s: State, crew: Crew) {
 
 fn State.guide_place(s: State) -> u64 {
     let own = s.tube.own
-    stamp([bits(s.tube.guide_off), own.lists.len(), s.fans().len(), s.tube.unfolded.len()])
+    stamp([bits(s.tube.guide_off), own.lists.len(), s.fans().len(), s.tube.unfolded.len(), explore_stamp(s.prefs)])
 }

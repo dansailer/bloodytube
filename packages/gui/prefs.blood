@@ -36,6 +36,8 @@ pub struct Prefs {
     pub guide_rows: u32 = 7
     pub mini_width: u32 = 360
     pub pip_width: u32 = 400
+    pub hidden_explore: Vec<str> = []
+    pub explore_order: Vec<str> = []
     pub keys: Keys = Keys {}
 }
 
@@ -50,6 +52,8 @@ fn Prefs.tidy(p: Prefs) -> Prefs {
     out.window_height = std.num.clamp(p.window_height, 530, 8000)
     out.mini_width = std.num.clamp(p.mini_width, 240, 800)
     out.pip_width = std.num.clamp(p.pip_width, 240, 1600)
+    out.hidden_explore = tidy_explore_keys(p.hidden_explore)
+    out.explore_order = tidy_explore_keys(p.explore_order)
     out
 }
 

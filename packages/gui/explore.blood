@@ -1,0 +1,84 @@
+namespace gui
+
+pub fn topic_key(t: Topic) -> str { std.text.lower(t.name) }
+
+pub fn topic_index(key: str) -> Option<u64> {
+    let want = std.text.lower(key)
+    let all = topics()
+    for i in 0..all.len() {
+        if topic_key(all[i]) == want { return .Some(i) }
+    }
+    .None
+}
+
+pub fn tidy_explore_keys(raw: Vec<str>) -> Vec<str> {
+    let out: Vec<str> = []
+    for x in raw {
+        let k = std.text.lower(x.trim())
+        if topic_index(k) is .Some(_) && !out.contains(k) { out.push(k) }
+    }
+    out
+}
+
+pub fn ordered_explore(p: Prefs) -> Vec<u64> {
+    let out: Vec<u64> = []
+    for k in tidy_explore_keys(p.explore_order) {
+        if topic_index(k) is .Some(i) && !out.contains(i) { out.push(i) }
+    }
+    let all = topics()
+    for i in 0..all.len() {
+        if !out.contains(i) { out.push(i) }
+    }
+    out
+}
+
+pub fn visible_explore(p: Prefs) -> Vec<u64> {
+    let hidden = tidy_explore_keys(p.hidden_explore)
+    let all = topics()
+    let out: Vec<u64> = []
+    for i in ordered_explore(p) {
+        if !hidden.contains(topic_key(all[i])) { out.push(i) }
+    }
+    out
+}
+
+pub fn toggle_explore(mut p: Prefs, key: str) {
+    let k = std.text.lower(key)
+    if topic_index(k) is .None { return }
+    let hidden = tidy_explore_keys(p.hidden_explore)
+    if hidden.contains(k) {
+        p.hidden_explore = [x.clone() for x in hidden if x != k]
+    } else {
+        hidden.push(k)
+        p.hidden_explore = hidden
+    }
+}
+
+pub fn move_explore(mut p: Prefs, key: str, delta: i64) {
+    let k = std.text.lower(key)
+    let all = topics()
+    let order = [topic_key(all[i]) for i in ordered_explore(p)]
+    let at: i64 = -1
+    for i in 0..order.len() {
+        if order[i] == k { at = i.to_i64(); break }
+    }
+    if at < 0 { return }
+    let to = at + delta
+    if to < 0 || to >= order.len().to_i64() { return }
+    let a = order[at.to_u64()].clone()
+    let b = order[to.to_u64()].clone()
+    order[at.to_u64()] = b
+    order[to.to_u64()] = a
+    p.explore_order = order
+}
+
+pub fn reset_explore(mut p: Prefs) {
+    p.hidden_explore = []
+    p.explore_order = []
+}
+
+pub fn explore_stamp(p: Prefs) -> u64 {
+    let acc: u64 = 17
+    for i in visible_explore(p) { acc = acc * 31 + i + 1 }
+    acc
+}
