@@ -9,17 +9,14 @@ Open an issue and say what you did, what happened and what you expected. Never p
 ## Change the code
 
 1. Fork the repository and make a branch.
-2. Build it as the [README](README.md#build-from-source) describes.
+2. Run `mise install` to get the pinned Blood, then build it as the [README](README.md#build-from-source) describes.
 3. Run the checks:
 
    ```sh
-   blood check
-   blood test --skip-tag sound
-   python3 scripts/no_comments.py packages
-   scripts/test-macos
+   mise run check
    ```
 
-   `scripts/test-macos` needs a Mac. On Linux, `scripts/quality` runs the whole set in the dev container.
+   This runs `mise run lint-actions`, `mise run typecheck` (`blood check`), `mise run lint` (`blood lint packages`), `mise run comments` (`python3 scripts/no_comments.py packages`) and `mise run test` (`blood test --skip-tag sound`), plus `mise run test-macos` (`scripts/test-macos`) on a Mac. `mise tasks` lists every task. On Linux, `scripts/quality` runs the whole set in the dev container.
 4. Open a pull request that says what changes for the person using the app. Add a picture if it changes how something looks.
 
 `./out/bloodytube-gui --shot out/shots home stage tube` saves pictures of the screens with sample data. `scripts/live-check` plays a few seconds of a real song without sound, which shows whether YouTube changed something.
