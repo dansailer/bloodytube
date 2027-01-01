@@ -51,6 +51,7 @@ priv fn run_live() -> u8 needs { ui.WindowHost, ui.MacUnsafeHost, video.Chip, st
     let s = State { core: core.State.load_dir(dir) }
     s.core.drawer = .Hidden
     load_prefs(mut s, dir)
+    keep_config_private(dir)
     s.tube.load(dir)
     s.load_saves(dir)
     s.core.clips.on = s.prefs.start_with_video
@@ -74,6 +75,7 @@ priv fn run_live() -> u8 needs { ui.WindowHost, ui.MacUnsafeHost, video.Chip, st
         updater,
         cache: if cache.is_empty() { "" } else { "$cache/covers" },
         player: if cache.is_empty() { "" } else { "$cache/player" },
+        fallback: innertube.fallback_program(dir),
     })
 }
 

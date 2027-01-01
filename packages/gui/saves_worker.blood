@@ -18,7 +18,7 @@ pub fn SaveLine.release(move l: SaveLine) {
     std.sync.Channel.release(move news)
 }
 
-priv struct SaveJob { turn: u64, item: Saved, dir: str, got: u64 = 0, size: u64 = 0 }
+priv struct SaveJob { turn: u64, item: Saved, dir: str, fallback: str, got: u64 = 0, size: u64 = 0 }
 
 priv fn snag_words(x: SaveSnag) -> str {
     match x {
@@ -45,13 +45,13 @@ priv fn url_word(url: str, name: str) -> str {
     ""
 }
 
-priv fn find_film(mut guest: str, x: Saved) -> innertube.Film needs { http.Client, innertube.SixLine, std.tasks.Tasks, std.sys.Process } fails { innertube.Error } {
+priv fn find_film(mut guest: str, x: Saved, fallback: str) -> innertube.Film needs { http.Client, innertube.SixLine, std.tasks.Tasks, std.sys.Process } fails { innertube.Error } {
     if x.side == .Videos { return innertube.resolve_film(mut guest, x.id, x.tallest)? }
-    innertube.Film { sound: innertube.resolve_stream(mut guest, x.id)? }
+    innertube.Film { sound: innertube.resolve_stream(mut guest, x.id, fallback)? }
 }
 
-priv fn find_streams(mut guest: str, x: Saved) -> innertube.Film needs { http.Client, innertube.SixLine, std.tasks.Tasks, std.sys.Process } fails { SaveSnag } {
-    match try find_film(mut guest, x) {
+priv fn find_streams(mut guest: str, x: Saved, fallback: str) -> innertube.Film needs { http.Client, innertube.SixLine, std.tasks.Tasks, std.sys.Process } fails { SaveSnag } {
+    match try find_film(mut guest, x, fallback) {
         .Ok(film) => {
             if film.is_live() { fail SaveSnag.Other("Live streams cannot be downloaded") }
             if film.ended || film.sound.air.over { fail SaveSnag.Other("This stream has only just ended. Try again later") }
@@ -99,7 +99,7 @@ priv fn SaveJob.pull_art(j: SaveJob) needs { http.Client, std.sys.Fs } {
 }
 
 priv fn SaveJob.run(mut j: SaveJob, mut guest: str, l: SaveLine, wake: Wake) -> innertube.Film needs { http.Client, innertube.SixLine, std.sys.Fs, std.sys.Clock, std.sys.Process, std.tasks.Tasks, std.os.Libc } fails { SaveSnag } {
-    let film = find_streams(mut guest, j.item)?
+    let film = find_streams(mut guest, j.item, j.fallback)?
     j.got = 0
     j.size = innertube.stream_size(film.sound.url) + innertube.stream_size(film.picture.url)
     if film.height > 0 { j.pull(l, wake, film.picture, "picture")? }
@@ -139,7 +139,7 @@ pub fn save_worker(dir: str, l: SaveLine, wake: Wake) needs { http.Client, inner
         match order {
             .Drop(keys) => for key in keys { drop_files(dir, key, false) }
             .Load { turn, item } => {
-                let j = SaveJob { turn, item: item.clone(), dir: dir.clone() }
+                let j = SaveJob { turn, item: item.clone(), dir: dir.clone(), fallback: innertube.fallback_program(std.path.parent(dir) ?? "") }
                 let _ = l.news.try_send(j.finish(mut guest, l, wake))
                 wake.ring()
             }

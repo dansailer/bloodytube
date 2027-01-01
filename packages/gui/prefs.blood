@@ -28,6 +28,8 @@ pub struct Prefs {
     pub low_memory: bool = false
     pub blood_effects: bool = true
     pub check_updates: bool = false
+    pub ytdlp_fallback: bool = false
+    pub ytdlp_path: str = ""
     pub hover_previews: bool = true
     pub skip_seconds: u32 = 5
     pub window_width: u32 = 1280
@@ -63,4 +65,25 @@ pub fn load_prefs(mut s: State, dir: str) needs { std.sys.Fs } {
     }
     let text = (try std.sys.Fs.read_text(path)).ok() ?? ""
     if read_prefs(text) is .Some(p) { s.prefs = p } else { s.core.toast = "settings.json could not be read. The usual settings are in use" }
+}
+
+priv fn keep_private(path: str, mode: u32) needs { std.sys.Fs } {
+    let .Some(st) = (try std.sys.Fs.stat(path)).ok() else { return }
+    if st.kind != .File && st.kind != .Dir { return }
+    let .Some(fd) = (try std.sys.Fs.open(path, .Read)).ok() else { return }
+    defer std.sys.Fs.close_quiet(move fd)
+    let _ = try std.sys.set_file_mode(fd, mode)
+}
+
+pub fn keep_config_private(dir: str) needs { std.sys.Fs } {
+    if dir.is_empty() { return }
+    keep_private(dir, 0o700u32)
+    for name in ["settings.json", "state.json", "library.json", "library.lock", "youtube.json", "downloads.json"] {
+        keep_private("$dir/$name", 0o600u32)
+    }
+    let saved = "$dir/saved"
+    keep_private(saved, 0o700u32)
+    for entry in (try std.sys.Fs.list(saved)).ok() ?? [] {
+        if entry.kind == .File { keep_private("$saved/${entry.name}", 0o600u32) }
+    }
 }

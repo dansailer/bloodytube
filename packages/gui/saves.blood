@@ -258,7 +258,7 @@ pub fn State.load_saves(mut s: State, dir: str) needs { std.sys.Fs } {
     s.saves.dir = "$dir/saved"
     let text = (try std.sys.Fs.read_text("$dir/downloads.json")).ok() ?? ""
     let .Some(book) = (try std.json.decode<SaveBook>(text)).ok() else { return }
-    s.saves.all = book.all
+    s.saves.all = [x.clone() for x in book.all if !is_odd_id(x.id)]
     s.saves.packs = book.packs
     s.saves.check()
     s.saves.settle()

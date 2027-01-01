@@ -191,7 +191,7 @@ test "native streams ask as a guest and must serve the last byte" {
             http.ClientStubCtrl.on_post("/youtubei/v1/player", 200, player)
             http.ClientStubCtrl.on_get("/play", 206, "ab")
             let guest = ""
-            let info = resolve_stream(mut guest, "v1")?
+            let info = resolve_stream(mut guest, "v1", "")?
             assert guest == "g1"
             assert info.url == url && !info.from_fallback
             let sent = http.ClientStubCtrl.requests()
@@ -426,5 +426,24 @@ test "fetching lyrics with a cached browse id skips the extra next request" {
             let sent = http.ClientStubCtrl.requests()
             assert sent.len() == 1 && sent[0].url.contains("/youtubei/v1/browse")
         }
+    }
+}
+
+test "the yt-dlp fallback stays off unless settings.json turns it on and names a program that can run" {
+    provide { std.sys.Host } {
+        let dir = "/tmp/bloodytube-fallback-test"
+        let _ = try std.sys.Fs.remove_tree(dir)
+        std.sys.Fs.make_dir_all(dir)?
+        assert fallback_program(dir) == "" && fallback_program("") == ""
+        std.sys.Fs.write_atomic("$dir/settings.json", std.bytes.of_str("{\"ytdlp_path\":\"/bin/sh\"}").view_of())?
+        assert fallback_program(dir) == ""
+        std.sys.Fs.write_atomic("$dir/settings.json", std.bytes.of_str("{\"ytdlp_fallback\":true,\"ytdlp_path\":\"sh\"}").view_of())?
+        assert fallback_program(dir) == ""
+        std.sys.Fs.write_atomic("$dir/settings.json", std.bytes.of_str("{\"ytdlp_fallback\":true,\"ytdlp_path\":\"$dir\"}").view_of())?
+        assert fallback_program(dir) == ""
+        std.sys.Fs.write_atomic("$dir/settings.json", std.bytes.of_str("{\"ytdlp_fallback\":true,\"ytdlp_path\":\"/bin/sh\"}").view_of())?
+        assert fallback_program(dir) == (std.sys.Fs.resolve("/bin/sh") ?? "")
+        assert resolve_ytdlp("v1", "") is .None
+        let _ = try std.sys.Fs.remove_tree(dir)
     }
 }
