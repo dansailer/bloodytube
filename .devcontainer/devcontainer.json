@@ -1,7 +1,8 @@
 {
   "name": "bloodytube-dev",
   "build": {
-    "dockerfile": "Dockerfile"
+    "dockerfile": "Dockerfile",
+    "context": ".."
   },
   "remoteUser": "ubuntu",
   "updateRemoteUserUID": true,
@@ -16,6 +17,6 @@
     "PULSE_SERVER": "unix:/run/user/1000/pulse/native",
     "XDG_RUNTIME_DIR": "/run/user/1000",
     "WAYLAND_DISPLAY": "wayland-1",
-    "PATH": "/home/ubuntu/.blood/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+    "PATH": "/home/ubuntu/.local/share/mise/shims:/home/ubuntu/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
   }
 }

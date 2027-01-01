@@ -60,10 +60,21 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 USER ubuntu
 ENV HOME=/home/ubuntu
-ENV PATH="/home/ubuntu/.blood/bin:${PATH}"
+ENV PATH="/home/ubuntu/.local/share/mise/shims:/home/ubuntu/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 
-RUN curl -fsSL https://github.com/anomalyco/blood/raw/v0.0.29/tools/install/install.sh -o /tmp/blood-install.sh \
-    && echo "aa370ee4ec5204e7c76273840e27af55ca55a72f8171f29de323aae0ad6a2a6e  /tmp/blood-install.sh" | sha256sum -c - \
-    && sh /tmp/blood-install.sh --version 0.0.29 \
-    && rm /tmp/blood-install.sh \
-    && blood --version
+RUN case "$(uname -m)" in \
+        x86_64) mise_arch=linux-x64; mise_sha=cf101073270391efedef26d4045b2b5b6a7f03972de11ba0ae62f10a31e4244b ;; \
+        aarch64) mise_arch=linux-arm64; mise_sha=c7b320bb0a87cc21fd2972b874a57ae4c629844eb29f307e0240e3150f3d90c2 ;; \
+        *) echo "no pinned mise for $(uname -m)" >&2; exit 1 ;; \
+    esac \
+    && curl -fsSL "https://github.com/jdx/mise/releases/download/v2026.12.23/mise-v2026.12.23-$mise_arch.tar.gz" -o /tmp/mise.tar.gz \
+    && echo "$mise_sha  /tmp/mise.tar.gz" | sha256sum -c - \
+    && tar -xzf /tmp/mise.tar.gz -C /tmp \
+    && mkdir -p /home/ubuntu/.local/bin \
+    && install -m 755 /tmp/mise/bin/mise /home/ubuntu/.local/bin/mise \
+    && rm -rf /tmp/mise /tmp/mise.tar.gz
+
+COPY --chown=ubuntu:ubuntu mise.toml mise.lock /tmp/bloodytube-mise/
+RUN cd /tmp/bloodytube-mise && mise trust --yes && mise install --locked \
+    && mise exec -- blood --version \
+    && rm -rf /tmp/bloodytube-mise
