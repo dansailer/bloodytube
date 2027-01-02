@@ -270,3 +270,42 @@ test "settings: every category scrolls and keeps its last control reachable when
         }
     }
 }
+
+test "settings: Explore buttons align in columns for shown and hidden topics" {
+    provide { std.sys.Host } {
+        let b = SettingsBench.open()
+        defer b.close()
+        settings_open_small(mut b, true)
+        on(mut b.state, .Settings(.Tab(.Sidebar)), mut ui.Cmds.new<Msg>())
+        b.state.prefs.hidden_explore = ["movies"]
+        b.redraw()
+        let all = topics()
+        let ord = ordered_explore(b.state.prefs)
+        assert !b.state.prefs.hidden_explore.contains(topic_key(all[ord[1]]))
+        assert topic_key(all[ord[10]]) == "movies"
+        let list = scroll_pane(b).child("elist")
+        let shown = list.child("e1")
+        let hidden = list.child("e10")
+        for key in ["up", "dn", "sh"] {
+            let a = settings_rect(b, shown.child(key))
+            let c = settings_rect(b, hidden.child(key))
+            assert a.x == c.x && a.w == c.w
+        }
+        for row in [shown, hidden] {
+            let toggle = settings_rect(b, row.child("sh"))
+            let text = settings_rect(b, row.child("sh").child("in").child("t"))
+            assert ((text.x + text.w * 0.5) - (toggle.x + toggle.w * 0.5)).abs() < 1.0
+        }
+
+        on(mut b.state, .Settings(.Tab(.Advanced)), mut ui.Cmds.new<Msg>())
+        b.state.prefs.window_width = 1280
+        b.state.prefs.mini_width = 240
+        b.redraw()
+        let pane = scroll_pane(b)
+        for key in ["dec", "inc"] {
+            let a = settings_rect(b, pane.child("ww").child(key))
+            let c = settings_rect(b, pane.child("mw").child(key))
+            assert a.x == c.x
+        }
+    }
+}
