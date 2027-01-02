@@ -468,6 +468,24 @@ priv fn route(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
         s.sheet = .None
         return
     }
+    if msg is .CopyLink {
+        let link = active_link(s)
+        if !link.is_empty() {
+            s.tube.player.copy = link
+            s.core.toast = "Link copied"
+        }
+        return
+    }
+    if msg is .GoSpot(kind) {
+        if !s.tube.on { on_tube(mut s, .Switch, mut cmds) }
+        on_tube(mut s, .Visit(Spot { kind }), mut cmds)
+        return
+    }
+    if msg is .FullScreenSync(on) {
+        s.tube.full = on
+        if !on && s.tube.on && s.film.broad { s.film.broad = false }
+        return
+    }
     if s.shut_aside(msg) { return }
     if msg is .Tube(told) { s.heed_ask(msg); return on_tube(mut s, told, mut cmds) }
     if msg is .Hint(told) { return on_hint(mut s, told, mut cmds) }

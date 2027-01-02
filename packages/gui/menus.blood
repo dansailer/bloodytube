@@ -5,16 +5,100 @@ pub const MENU_SETTINGS: u32 = 1
 pub const MENU_ACCOUNT: u32 = 2
 pub const MENU_HELP_KEYS: u32 = 3
 pub const MENU_HELP_LICENSES: u32 = 4
+pub const MENU_DOWNLOAD: u32 = 5
+pub const MENU_DOWNLOAD_PAGE: u32 = 6
+pub const MENU_SHOW_DOWNLOADS: u32 = 7
+pub const MENU_COPY_LINK: u32 = 8
+pub const MENU_SIDEBAR: u32 = 9
+pub const MENU_THEATRE: u32 = 10
+pub const MENU_SWITCH_SIDE: u32 = 11
+pub const MENU_NOW_PLAYING: u32 = 12
+pub const MENU_QUEUE: u32 = 13
+pub const MENU_LYRICS: u32 = 14
+pub const MENU_CAPTIONS: u32 = 15
+pub const MENU_PIP: u32 = 16
+pub const MENU_PLAY_PAUSE: u32 = 17
+pub const MENU_NEXT: u32 = 18
+pub const MENU_PREV: u32 = 19
+pub const MENU_SEEK_BACK: u32 = 20
+pub const MENU_SEEK_FWD: u32 = 21
+pub const MENU_VOL_UP: u32 = 22
+pub const MENU_VOL_DOWN: u32 = 23
+pub const MENU_MUTE: u32 = 24
+pub const MENU_SPEED: u32 = 25
+pub const MENU_QUALITY: u32 = 26
+pub const MENU_LOOP: u32 = 27
+pub const MENU_AUTOPLAY: u32 = 28
+pub const MENU_VIDEO_MUSIC: u32 = 29
+pub const MENU_LIKE: u32 = 30
+pub const MENU_SUBSCRIBE: u32 = 31
+pub const MENU_ADD_QUEUE: u32 = 32
+pub const MENU_BACK: u32 = 33
+pub const MENU_FORWARD: u32 = 34
+pub const MENU_HOME: u32 = 35
+pub const MENU_SUBSCRIPTIONS: u32 = 36
+pub const MENU_HISTORY: u32 = 37
+pub const MENU_LIKED: u32 = 38
+pub const MENU_SEARCH: u32 = 39
+pub const MENU_FS_ENTER: u32 = 40
+pub const MENU_FS_EXIT: u32 = 41
 
 pub const ACC_OFF: u32 = 0
 pub const ACC_OUT: u32 = 1
 pub const ACC_WAITING: u32 = 2
 pub const ACC_IN: u32 = 3
 
+pub const F_TUBE: u32 = 1
+pub const F_PLAYING: u32 = 2
+pub const F_LIKED: u32 = 4
+pub const F_SUBSCRIBED: u32 = 8
+
+pub const E_DOWNLOAD: u32 = 1
+pub const E_DOWNLOAD_PAGE: u32 = 2
+pub const E_COPY_LINK: u32 = 4
+pub const E_THEATRE: u32 = 8
+pub const E_NOW_PLAYING: u32 = 16
+pub const E_QUEUE: u32 = 32
+pub const E_LYRICS: u32 = 64
+pub const E_CAPTIONS: u32 = 128
+pub const E_PIP: u32 = 256
+pub const E_PLAY: u32 = 512
+pub const E_NEXT: u32 = 1024
+pub const E_PREV: u32 = 2048
+pub const E_SEEK: u32 = 4096
+pub const E_SPEED: u32 = 8192
+pub const E_QUALITY: u32 = 16384
+pub const E_AUTOPLAY: u32 = 32768
+pub const E_VIDEO_MUSIC: u32 = 65536
+pub const E_LIKE: u32 = 131072
+pub const E_SUBSCRIBE: u32 = 262144
+pub const E_ADD_QUEUE: u32 = 524288
+pub const E_BACK: u32 = 1048576
+pub const E_FORWARD: u32 = 2097152
+
+pub const C_THEATRE: u32 = 1
+pub const C_NOW_PLAYING: u32 = 2
+pub const C_QUEUE: u32 = 4
+pub const C_LYRICS: u32 = 8
+pub const C_CAPTIONS: u32 = 16
+pub const C_PIP: u32 = 32
+pub const C_MUTE: u32 = 64
+pub const C_LOOP: u32 = 128
+pub const C_AUTOPLAY: u32 = 256
+pub const C_VIDEO_MUSIC: u32 = 512
+pub const C_LIKE: u32 = 1024
+pub const C_SUBSCRIBE: u32 = 2048
+
 @repr(C)
 @derive(Copy, Eq)
 pub struct MenuFacts {
     pub account: u32 = 0
+    pub flags: u32 = 0
+    pub enabled: u32 = 0
+    pub checked: u32 = 0
+    pub speed: u32 = 100
+    pub quality: u32 = 0
+    pub heights_mask: u32 = 0
 }
 
 @repr(C)
@@ -31,22 +115,156 @@ pub shareable extern service MenuBar {
     fn take(mut out: MenuOrder) -> i32 = "bym_menu_take"
 }
 
-pub fn menu_facts(s: State) -> MenuFacts {
-    let account = match s.core.account {
-        .Off => ACC_OFF
-        .Out => ACC_OUT
-        .Waiting => ACC_WAITING
-        .In => ACC_IN
+priv fn bit(on: bool, mask: u32) -> u32 { if on { mask } else { 0 } }
+
+priv fn active_channel(s: State) -> Option<core.Video> {
+    if !s.tube.on { return .None }
+    if s.tube.here.spot.kind == .Channel && !s.tube.here.spot.id.is_empty() {
+        return .Some(core.Video { id: s.tube.here.spot.id.clone(), kind: .Channel, title: s.tube.here.spot.name.clone() })
     }
-    MenuFacts { account }
+    let x = s.tube.watch.video
+    if s.tube.here.spot.kind == .Watch && !x.by_id.is_empty() {
+        return .Some(core.Video { id: x.by_id.clone(), kind: .Channel, title: x.by.clone(), face: x.face.clone(), facts: s.tube.watch.fans.clone() })
+    }
+    .None
 }
 
-pub fn menu_msg(order: MenuOrder) -> Option<Msg> {
+pub fn active_link(s: State) -> str {
+    if s.tube.on {
+        if s.tube.here.spot.kind == .Watch && !s.tube.here.spot.id.is_empty() { return "https://youtu.be/${s.tube.here.spot.id}" }
+        if !s.tube.playing.is_empty() { return "https://youtu.be/${s.tube.playing}" }
+        return ""
+    }
+    let id = s.core.now_id()
+    if id.is_empty() { "" } else { "https://music.youtube.com/watch?v=$id" }
+}
+
+priv fn heights_bits(heights: Vec<u64>) -> u32 {
+    let std_h: [u64; 8] = [2160, 1440, 1080, 720, 480, 360, 240, 144]
+    let out: u32 = 0
+    for i in 0u64..8 {
+        if heights.contains(std_h[i]) { out = out | (1u32 << i.to_u32()) }
+    }
+    out
+}
+
+priv fn current_liked(s: State) -> bool {
+    if s.tube.on { return !s.tube.playing.is_empty() && s.likes_video(s.tube.playing) }
+    if s.core.play.track is .Some(idx) { s.core.lib.is_liked(idx) } else { false }
+}
+
+priv fn can_download_current(s: State) -> bool {
+    if s.tube.on {
+        let v = s.tube.watch.video
+        return s.tube.here.spot.kind == .Watch && !v.id.is_empty() && !v.live
+    }
+    s.core.play.track is .Some(_)
+}
+
+pub fn menu_facts(s: State) -> MenuFacts {
+    let account = match s.core.account { .Off => ACC_OFF, .Out => ACC_OUT, .Waiting => ACC_WAITING, .In => ACC_IN }
+    let chan = active_channel(s)
+    let subbed = if chan is .Some(c) { s.follows(c.id) } else { false }
+    let liked = current_liked(s)
+    let flags = bit(s.tube.on, F_TUBE) | bit(s.sounding(), F_PLAYING) | bit(liked, F_LIKED) | bit(subbed, F_SUBSCRIBED)
+    let has_track = s.core.play.track is .Some(_)
+    let has_video = s.tube.on && !s.tube.playing.is_empty()
+    let can_pip = s.tube.on && !s.is_reel() && (s.tube.pip || s.screen() != .Away)
+    let back_ok = if s.tube.on { !s.tube.back.is_empty() } else { !s.back.is_empty() }
+    let fwd_ok = if s.tube.on { !s.tube.ahead.is_empty() } else { !s.ahead.is_empty() }
+    let enabled = bit(can_download_current(s), E_DOWNLOAD)
+        | bit(!s.tube.here.items.is_empty() || !s.tube.on, E_DOWNLOAD_PAGE)
+        | bit(!active_link(s).is_empty(), E_COPY_LINK)
+        | bit(if s.tube.on { s.tube.here.is_film() } else { s.films() && s.staged() }, E_THEATRE)
+        | bit(!s.tube.on && has_track, E_NOW_PLAYING)
+        | bit(!s.tube.on, E_QUEUE)
+        | bit(!s.tube.on, E_LYRICS)
+        | bit(s.tube.on, E_CAPTIONS)
+        | bit(can_pip, E_PIP)
+        | bit(has_track || has_video, E_PLAY)
+        | bit(has_track || has_video, E_NEXT)
+        | bit(has_track || has_video, E_PREV)
+        | bit(has_track || has_video, E_SEEK)
+        | bit(s.tube.on && has_video, E_SPEED)
+        | bit(s.tube.on && !s.film.heights.is_empty(), E_QUALITY)
+        | bit(s.tube.on, E_AUTOPLAY)
+        | bit(!s.tube.on, E_VIDEO_MUSIC)
+        | bit(if s.tube.on { !s.tube.playing.is_empty() } else { has_track }, E_LIKE)
+        | bit(chan is .Some(_), E_SUBSCRIBE)
+        | bit(!s.tube.on && has_track, E_ADD_QUEUE)
+        | bit(back_ok, E_BACK)
+        | bit(fwd_ok, E_FORWARD)
+    let looping = if s.tube.on { s.loops() } else { s.core.queue.repeat != .Off }
+    let checked = bit(s.film.broad, C_THEATRE)
+        | bit(!s.tube.on && s.staged(), C_NOW_PLAYING)
+        | bit(!s.tube.on && s.core.drawer == .Queue, C_QUEUE)
+        | bit(!s.tube.on && s.core.drawer == .Lyrics, C_LYRICS)
+        | bit(s.tube.kept.captions, C_CAPTIONS)
+        | bit(s.tube.pip, C_PIP)
+        | bit(s.core.play.muted, C_MUTE)
+        | bit(looping, C_LOOP)
+        | bit(s.tube.kept.autoplay, C_AUTOPLAY)
+        | bit(s.core.clips.on, C_VIDEO_MUSIC)
+        | bit(liked, C_LIKE)
+        | bit(subbed, C_SUBSCRIBE)
+    MenuFacts {
+        account
+        flags
+        enabled
+        checked
+        speed: s.core.play.speed
+        quality: s.film.pick.to_u32()
+        heights_mask: heights_bits(s.film.heights)
+    }
+}
+
+pub fn menu_msg(s: State, order: MenuOrder) -> Option<Msg> {
+    let skip = s.prefs.skip_seconds.to_i64()
     match order.kind {
         1 => .Some(.OpenSheet(.Settings))
         2 => .Some(.Account)
         3 => .Some(.OpenSheet(.Shortcuts))
         4 => .Some(.OpenSheet(.Licenses))
+        5 => if s.tube.on {
+            let v = s.tube.watch.video
+            if !v.id.is_empty() { .Some(.Save(.Video(v.clone()))) } else { .None }
+        } else if s.core.play.track is .Some(idx) { .Some(.Save(.Song(idx))) } else { .None }
+        6 => .Some(.Save(.Page))
+        7 => .Some(.Save(.Show))
+        8 => .Some(.CopyLink)
+        9 => .Some(.Fold)
+        10 => .Some(.Broad)
+        11 => .Some(.Tube(.Switch))
+        12 => .Some(.Stage)
+        13 => .Some(.Core(.ToggleDrawer(.Queue)))
+        14 => .Some(.Core(.ToggleDrawer(.Lyrics)))
+        15 => .Some(.Tube(.Player(.Captions)))
+        16 => .Some(.Tube(.Pip))
+        17 => .Some(if s.tube.on { .Tube(.Press) } else { .Core(.TogglePlay) })
+        18 => .Some(.Core(.Next))
+        19 => .Some(.Core(.Prev))
+        20 => .Some(.Core(.SeekBy(0 - skip)))
+        21 => .Some(.Core(.SeekBy(skip)))
+        22 => .Some(.Core(.VolumeBy(5)))
+        23 => .Some(.Core(.VolumeBy(-5)))
+        24 => .Some(.Core(.ToggleMute))
+        25 => .Some(.Tube(.Player(.Speed(order.arg))))
+        26 => .Some(.Tube(.Height(order.arg.to_u64())))
+        27 => .Some(if s.tube.on { .Tube(.Player(.Loop)) } else { .Core(.CycleRepeat) })
+        28 => .Some(.Tube(.Autoplay))
+        29 => .Some(.Film(!s.films()))
+        30 => .Some(if s.tube.on { .Tube(.Like) } else { .Core(.ToggleLikeNow) })
+        31 => if active_channel(s) is .Some(c) { .Some(.Tube(.Follow(c))) } else { .None }
+        32 => if !s.tube.on && s.core.play.track is .Some(idx) { .Some(.Enqueue(idx)) } else { .None }
+        33 => .Some(.Back)
+        34 => .Some(.Ahead)
+        35 => .Some(.Home)
+        36 => .Some(.GoSpot(.Follows))
+        37 => .Some(.GoSpot(.Past))
+        38 => .Some(if s.tube.on { .GoSpot(.Likes) } else { .Go(.Liked) })
+        39 => .Some(.FocusAsk)
+        40 => .Some(.FullScreenSync(true))
+        41 => .Some(.FullScreenSync(false))
         _ => .None
     }
 }

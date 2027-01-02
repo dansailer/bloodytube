@@ -163,7 +163,7 @@ priv fn Lines.pump(l: Lines, mut s: State, mut cmds: ui.Cmds<Msg>) needs { NowCe
     l.heed_tube(mut s)
     l.heed_saves(mut s)
     for order in take_remotes() { s.heed(order) }
-    for order in take_menus() { if menu_msg(order) is .Some(m) { on(mut s, move m, mut cmds) } }
+    for order in take_menus() { if menu_msg(s, order) is .Some(m) { on(mut s, move m, mut cmds) } }
     l.frame_art(mut s)
     settle_toast(mut s, was, mut cmds)
     s.carry_on(mut cmds)

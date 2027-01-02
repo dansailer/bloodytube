@@ -56,6 +56,9 @@ pub enum Msg {
     Save(SaveMsg),
     Slip { key: str, by: f32, most: f32 },
     OpenSheet(Sheet),
+    CopyLink,
+    GoSpot(SpotKind),
+    FullScreenSync(bool),
 }
 
 @derive(Copy, Eq)
