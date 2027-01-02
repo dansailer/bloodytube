@@ -1,0 +1,84 @@
+namespace gui
+
+priv const AWAKE_MAIN_HIDDEN: i32 = 1
+priv const AWAKE_PIP_PRESENT: i32 = 2
+priv const AWAKE_PIP_HIDDEN: i32 = 4
+
+pub shareable extern service DisplayAwake {
+    fn open(wake_fd: i32) = "bym_awake_open"
+    fn windows() -> i32 = "bym_awake_windows"
+    fn set(on: i32) = "bym_awake_set"
+    fn close() = "bym_awake_close"
+}
+
+@derive(Copy)
+pub struct AwakeFacts {
+    pub status: core.PlayStatus = .Stopped
+    pub screen: Screen = .Away
+    pub video: bool = false
+    pub picture: bool = false
+    pub lost: bool = false
+    pub main_hidden: bool = false
+    pub pip_present: bool = false
+    pub pip_hidden: bool = false
+    pub quitting: bool = false
+}
+
+@derive(Copy, Eq, Show)
+pub struct Awake {
+    pub held: bool = false
+}
+
+priv fn awake_visible(f: AwakeFacts) -> bool {
+    match f.screen {
+        .Away => false
+        .Float => if f.pip_present { !f.pip_hidden } else { !f.main_hidden }
+        _ => !f.main_hidden
+    }
+}
+
+priv fn awake_playing(status: core.PlayStatus, held: bool) -> bool {
+    match status {
+        .Playing => true
+        .Loading => held
+        _ => false
+    }
+}
+
+pub fn keep_display_awake(f: AwakeFacts, held: bool) -> bool {
+    if f.quitting || !f.video || f.lost { return false }
+    if !awake_visible(f) || !awake_playing(f.status, held) { return false }
+    f.picture || held
+}
+
+priv fn State.awake_screen(s: State) -> Screen {
+    let screen = s.screen()
+    if screen == .Watch && !s.is_live_page() { return .Away }
+    screen
+}
+
+pub fn State.awake_facts(s: State, windows: i32) -> AwakeFacts {
+    AwakeFacts {
+        status: s.core.play.status
+        screen: s.awake_screen()
+        video: s.films() && (s.core.tube.on || !s.core.clip_id().is_empty())
+        picture: s.has_picture()
+        lost: s.film.lost
+        main_hidden: windows & AWAKE_MAIN_HIDDEN != 0
+        pip_present: windows & AWAKE_PIP_PRESENT != 0
+        pip_hidden: windows & AWAKE_PIP_HIDDEN != 0
+        quitting: s.core.quit
+    }
+}
+
+pub fn Awake.change(mut a: Awake, s: State, windows: i32) -> bool {
+    let next = keep_display_awake(s.awake_facts(windows), a.held)
+    if next == a.held { return false }
+    a.held = next
+    true
+}
+
+pub fn Awake.update(mut a: Awake, s: State) needs { DisplayAwake } {
+    let windows = if s.films() || a.held { DisplayAwake.windows() } else { 0 }
+    if a.change(s, windows) { DisplayAwake.set(if a.held { 1 } else { 0 }) }
+}
