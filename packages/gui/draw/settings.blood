@@ -21,8 +21,16 @@ priv fn chip_style(on: bool, disabled: bool) -> ui.Style {
     ui.Style { corners: .Capsule, bg: .Some(white(0.1)), hover_bg: .Some(white(0.18)) }
 }
 
+priv fn pill_width(mut v: ui.View<Msg>, label: str) -> f32 {
+    std.f32.max(wide(mut v, label, type_of(13.0, MEDIUM, TEXT)) + 22.0, 52.0)
+}
+
 priv fn draw_pill_btn(mut v: ui.View<Msg>, key: str, label: str, on: bool, disabled: bool, move msg: Msg) {
-    let w = std.f32.max(wide(mut v, label, type_of(13.0, MEDIUM, TEXT)) + 22.0, 52.0)
+    let w = pill_width(mut v, label)
+    draw_pill_width(mut v, key, label, on, disabled, w, move msg)
+}
+
+priv fn draw_pill_width(mut v: ui.View<Msg>, key: str, label: str, on: bool, disabled: bool, w: f32, move msg: Msg) {
     press_box(mut v, key, ui.Box { w: px(w), h: px(28.0) }, label, chip_style(on, disabled), if disabled { .Nothing } else { msg }) { v =>
         v.text_box("t", label, .Fill, px(19.0), v.style(ui.Style { color: .Some(ink(if disabled { FAINT } else if on { 0xffffff } else { TEXT })), font: ui.Font.aligned(13.0, MEDIUM, .Center) }))
     }
@@ -45,7 +53,11 @@ priv fn draw_stepper_row(mut v: ui.View<Msg>, key: str, title: str, note: str, v
             if !note.is_empty() { line(mut v, "n", note, .Fill, type_of(12.5, REGULAR, DIM)) }
         }
         draw_pill_btn(mut v, "dec", "-", false, false, dec)
-        word(mut v, "v", value, type_of(13.5, HALF, TEXT))
+        let font = type_of(13.5, HALF, TEXT)
+        let w = wide(mut v, "0000 px", font)
+        for d in ["1", "2", "3", "4", "5", "6", "7", "8", "9"] { w = std.f32.max(w, wide(mut v, "$d$d$d$d px", font)) }
+        w = std.f32.max(w, wide(mut v, value, font))
+        v.text_box("v", value, px(w), px(std.f32.ceil(13.5 * 1.42)), v.style(ui.Style { color: .Some(ink(TEXT)), font: ui.Font.aligned(13.5, HALF, .Center) }))
         draw_pill_btn(mut v, "inc", "+", false, false, inc)
     }
 }
@@ -110,6 +122,7 @@ priv fn draw_explore_settings(mut v: ui.View<Msg>, look: Covers, s: State) {
     let all = topics()
     let ord = ordered_explore(s.prefs)
     let hidden = tidy_explore_keys(s.prefs.hidden_explore)
+    let toggle_w = std.f32.max(pill_width(mut v, "Show"), pill_width(mut v, "Hide"))
     v.col("elist", ui.Box { gap: 4.0 }) { v =>
         for pos in 0..ord.len() {
             let t = all[ord[pos]]
@@ -120,7 +133,7 @@ priv fn draw_explore_settings(mut v: ui.View<Msg>, look: Covers, s: State) {
                 line(mut v, "n", t.name, .Fill, type_of(13.5, REGULAR, if shown { TEXT } else { DIM }))
                 draw_pill_btn(mut v, "up", "Up", false, pos == 0, .Settings(.ExploreMove(key.clone(), -1)))
                 draw_pill_btn(mut v, "dn", "Down", false, pos + 1 >= ord.len(), .Settings(.ExploreMove(key.clone(), 1)))
-                draw_pill_btn(mut v, "sh", if shown { "Show" } else { "Hide" }, shown, false, .Settings(.ExploreToggle(key)))
+                draw_pill_width(mut v, "sh", if shown { "Show" } else { "Hide" }, shown, false, toggle_w, .Settings(.ExploreToggle(key)))
             }
         }
     }
@@ -239,7 +252,10 @@ fn draw_settings_panel(mut v: ui.View<Msg>, look: Covers, s: State) {
     v.row("body", ui.Box { h: .Fill, gap: 0.0 }) { v =>
         draw_settings_nav(mut v, s.settings_tab)
         v.rect("div", ui.Box { w: px(1.0), h: .Fill, style: v.style(ui.Style { bg: .Some(white(0.08)) }) })
-        v.col("pane", ui.Box { h: .Fill, gap: 14.0, pad: ui.Insets.xy(20.0, 16.0) }) { v =>
+        let gen = s.settings_scroll_gen
+        let panel_h = std.f32.min(SET_H, s.h - 60.0)
+        let pane_h = std.f32.max(panel_h - 57.0 - if s.prefs_broken { 36.0 } else { 0.0 }, 0.0)
+        v.scroll("pane$gen", ui.Box { h: px(pane_h), gap: 14.0, pad: ui.Insets.xy(20.0, 16.0), style: v.style(ui.Style { clip_children: true, scroll_fade_top: 12u8 }) }) { v =>
             match s.settings_tab {
                 .General => draw_general_tab(mut v, s)
                 .Playback => draw_playback_tab(mut v, s)

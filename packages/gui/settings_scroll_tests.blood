@@ -1,0 +1,311 @@
+namespace gui
+
+priv linear struct SettingsBench {
+    look: Covers
+    scene: ui.Scene<Msg>
+    state: State
+}
+
+priv fn SettingsBench.open() -> SettingsBench needs { std.sys.Fs } {
+    let b = SettingsBench { look: Covers.new(1.0), scene: ui.Scene.open<Msg>(1024, 1280.0, 820.0), state: demo_state("fixtures") }
+    settings_settle_scene(mut b.scene, b.state, b.look)
+    b
+}
+
+priv fn SettingsBench.close(move b: SettingsBench) {
+    let SettingsBench { look, .. } = move b
+    look.close()
+}
+
+priv fn settings_settle_scene(mut scene: ui.Scene<Msg>, state: State, look: Covers) {
+    scene.invalidate()
+    let _ = scene.step_with(state, mut ui.FakeShell {}, ui.OutlineText { advance: 7.0 }, { s, mut v => draw(mut v, look, s) })
+}
+
+priv fn settings_pass(mut scene: ui.Scene<Msg>, mut state: State, look: Covers, input: ui.Input) {
+    scene.input_with(mut state, input, { s, mut v => draw(mut v, look, s) }) { mut s, move m, move c =>
+        on(mut s, move m, mut c)
+        c
+    }
+}
+
+priv fn settings_feed(mut scene: ui.Scene<Msg>, mut state: State, look: Covers, input: ui.Input) {
+    settings_pass(mut scene, mut state, look, input)
+    settings_settle_scene(mut scene, state, look)
+}
+
+priv fn SettingsBench.send(mut b: SettingsBench, input: ui.Input) { settings_feed(mut b.scene, mut b.state, b.look, input) }
+
+priv fn SettingsBench.click(mut b: SettingsBench, x: f32, y: f32) {
+    b.send(.Move { x, y })
+    b.send(.Down { x, y })
+    b.send(.Up { x, y })
+}
+
+priv fn SettingsBench.redraw(mut b: SettingsBench) {
+    b.state.stirs += 1
+    settings_settle_scene(mut b.scene, b.state, b.look)
+}
+
+priv fn SettingsBench.press(mut b: SettingsBench, id: ui.Id) {
+    let r = settings_rect(b, id)
+    b.click(r.x + r.w * 0.5, r.y + r.h * 0.5)
+}
+
+
+priv fn scroll_sheet() -> ui.Id { ui.key("window").child("sheet").child("panel").child("in") }
+priv fn scroll_body() -> ui.Id { scroll_sheet().child("body") }
+priv fn scroll_pane(b: SettingsBench) -> ui.Id {
+    let gen = b.state.settings_scroll_gen
+    scroll_body().child("pane$gen")
+}
+
+priv fn settings_rect(b: SettingsBench, id: ui.Id) -> ui.Rect {
+    let .Some(r) = b.scene.rect_of(id) else { assert false; return ui.Rect { x: 0.0, y: 0.0, w: 0.0, h: 0.0 } }
+    r
+}
+
+priv fn settings_open_small(mut b: SettingsBench, tube: bool) {
+    b.state.tube.on = tube
+    b.scene = ui.Scene.open<Msg>(1024, 560.0, 530.0)
+    b.scene.prefer(.Instant)
+    b.state.w = 560.0
+    b.state.h = 530.0
+    on(mut b.state, .OpenSheet(.Settings), mut ui.Cmds.new<Msg>())
+    b.redraw()
+}
+
+priv fn settings_wheel(mut b: SettingsBench, dy: f32) {
+    let r = settings_rect(b, scroll_pane(b))
+    b.send(.Wheel { x: r.x + r.w * 0.5, y: r.y + r.h * 0.5, dy, precise: true })
+}
+
+test "settings: every tab scrolls within its content area at the minimum window size" {
+    provide { std.sys.Host } {
+        let b = SettingsBench.open()
+        defer b.close()
+        settings_open_small(mut b, false)
+        b.state.prefs_broken = true
+        b.redraw()
+        let head = settings_rect(b, scroll_sheet().child("head"))
+        let nav = settings_rect(b, scroll_body().child("nav"))
+        for tab in [SettingsTab.General, .Playback, .Video, .Sidebar, .Privacy, .Advanced] {
+            on(mut b.state, .Settings(.Tab(tab)), mut ui.Cmds.new<Msg>())
+            b.redraw()
+            let pane = scroll_pane(b)
+            let r = settings_rect(b, pane)
+            let warning = settings_rect(b, scroll_sheet().child("warn"))
+            let panel = settings_rect(b, ui.key("window").child("sheet").child("panel"))
+            assert r.y >= warning.y + warning.h - 1.0
+            assert r.y + r.h <= panel.y + panel.h + 1.0
+            assert b.scene.scroll_of(pane) == 0.0
+            let .Some(range) = b.scene.scroll_range_of(pane) else { assert false; return }
+            if tab is .Sidebar { assert range.most > 0.0 }
+            settings_wheel(mut b, 80.0)
+            assert b.scene.scroll_of(pane) == std.f32.min(80.0, range.most)
+            settings_wheel(mut b, 99_999.0)
+            assert b.scene.scroll_of(pane) == range.most
+            settings_wheel(mut b, -99_999.0)
+            assert b.scene.scroll_of(pane) == 0.0
+            let head2 = settings_rect(b, scroll_sheet().child("head"))
+            let nav2 = settings_rect(b, scroll_body().child("nav"))
+            assert head2.y == head.y && nav2.y == nav.y
+        }
+    }
+}
+
+test "settings: scrolling reaches and clicks the last Explore topic and Reset" {
+    provide { std.sys.Host } {
+        let b = SettingsBench.open()
+        defer b.close()
+        settings_open_small(mut b, true)
+        b.press(scroll_body().child("nav").child("t3"))
+        assert b.state.settings_tab == .Sidebar
+        let pane = scroll_pane(b)
+        let viewport = settings_rect(b, pane)
+        let last = pane.child("elist").child("e10").child("sh")
+        let before = b.scene.rect_of(last)
+        if before is .Some(r) { assert r.y + r.h > viewport.y + viewport.h }
+
+        settings_wheel(mut b, 99_999.0)
+        let end = settings_rect(b, last)
+        assert end.y >= viewport.y && end.y + end.h <= viewport.y + viewport.h
+        b.press(last)
+        assert b.state.prefs.hidden_explore == ["movies"]
+
+        let up = pane.child("elist").child("e10").child("up")
+        b.press(up)
+        let all = topics()
+        let ord = ordered_explore(b.state.prefs)
+        assert topic_key(all[ord[9]]) == "movies"
+
+        settings_wheel(mut b, -99_999.0)
+        let reset = pane.child("eh").child("rst")
+        let rr = settings_rect(b, reset)
+        assert rr.y >= viewport.y && rr.y + rr.h <= viewport.y + viewport.h
+        b.press(reset)
+        assert b.state.prefs.hidden_explore.is_empty() && b.state.prefs.explore_order.is_empty()
+    }
+}
+
+test "settings: switching tabs and reopening resets scrolling" {
+    provide { std.sys.Host } {
+        let b = SettingsBench.open()
+        defer b.close()
+        settings_open_small(mut b, false)
+        b.press(scroll_body().child("nav").child("t3"))
+        settings_wheel(mut b, 90.0)
+        let first = scroll_pane(b)
+        assert b.scene.scroll_of(first) == 90.0
+        b.press(scroll_body().child("nav").child("t3"))
+        assert b.scene.scroll_of(scroll_pane(b)) == 90.0
+        b.press(scroll_body().child("nav").child("t5"))
+        assert b.state.settings_tab == .Advanced
+        assert b.scene.scroll_of(scroll_pane(b)) == 0.0
+        settings_wheel(mut b, 80.0)
+        b.press(scroll_body().child("nav").child("t3"))
+        assert b.scene.scroll_of(scroll_pane(b)) == 0.0
+
+        settings_wheel(mut b, 100.0)
+        b.press(scroll_sheet().child("head").child("x"))
+        assert b.state.sheet == .None
+        on(mut b.state, .OpenSheet(.Settings), mut ui.Cmds.new<Msg>())
+        b.redraw()
+        assert b.scene.scroll_of(scroll_pane(b)) == 0.0
+    }
+}
+
+test "settings: wheel events do not scroll the page or sidebar behind the panel" {
+    provide { std.sys.Host } {
+        for tube in [false, true] {
+            let b = SettingsBench.open()
+            defer b.close()
+            settings_open_small(mut b, tube)
+            let head = settings_rect(b, scroll_sheet().child("head"))
+            let nav = settings_rect(b, scroll_body().child("nav"))
+            for tab in [SettingsTab.General, .Sidebar] {
+                on(mut b.state, .Settings(.Tab(tab)), mut ui.Cmds.new<Msg>())
+                b.redraw()
+                let volume = b.state.core.play.volume
+                for dy in [120.0f32, 99_999.0, 120.0, -99_999.0, -120.0] {
+                    settings_wheel(mut b, dy)
+                    b.send(.Wheel { x: 20.0, y: 250.0, dy })
+                    b.send(.Wheel { x: 420.0, y: 5.0, dy })
+                    b.send(.Wheel { x: head.x + head.w * 0.5, y: head.y + head.h * 0.5, dy })
+                    b.send(.Wheel { x: nav.x + nav.w * 0.5, y: nav.y + 20.0, dy })
+                    b.send(.Wheel { x: 280.0, y: 510.0, dy })
+                    assert b.state.core.play.volume == volume
+                    assert b.state.off == 0.0 && b.state.side_off == 0.0
+                    assert b.state.tube.here.off == 0.0 && b.state.tube.guide_off == 0.0
+                    assert b.state.right_off == 0.0
+                }
+            }
+            on(mut b.state, .Scroll(70.0), mut ui.Cmds.new<Msg>())
+            on(mut b.state, .SideScroll(70.0), mut ui.Cmds.new<Msg>())
+            on(mut b.state, .RightScroll(70.0), mut ui.Cmds.new<Msg>())
+            assert b.state.off == 0.0 && b.state.side_off == 0.0 && b.state.right_off == 0.0
+            on(mut b.state, .OpenSheet(.None), mut ui.Cmds.new<Msg>())
+            b.redraw()
+            assert b.state.sheet == .None
+        }
+        let b = SettingsBench.open()
+        defer b.close()
+        on(mut b.state, .OpenSheet(.Settings), mut ui.Cmds.new<Msg>())
+        b.redraw()
+        on(mut b.state, .Escape, mut ui.Cmds.new<Msg>())
+        b.redraw()
+        b.send(.Wheel { x: 420.0, y: 500.0, dy: 90.0 })
+        assert b.state.off == 90.0
+    }
+}
+
+test "settings: resizing the window clamps the scroll offset" {
+    provide { std.sys.Host } {
+        let b = SettingsBench.open()
+        defer b.close()
+        settings_open_small(mut b, false)
+        on(mut b.state, .Settings(.Tab(.Sidebar)), mut ui.Cmds.new<Msg>())
+            b.redraw()
+        settings_wheel(mut b, 99_999.0)
+        let before = b.scene.scroll_of(scroll_pane(b))
+        assert before > 0.0
+        on(mut b.state, .Resized { w: 560.0, h: 600.0, scale: 1.0, awake: true }, mut ui.Cmds.new<Msg>())
+        b.redraw()
+        let pane = scroll_pane(b)
+        let .Some(range) = b.scene.scroll_range_of(pane) else { assert false; return }
+        assert b.scene.scroll_of(pane) <= range.most
+        assert b.scene.scroll_of(pane) < before
+    }
+}
+
+test "settings: every category scrolls and keeps its last control reachable when it overflows" {
+    provide { std.sys.Host } {
+        let b = SettingsBench.open()
+        defer b.close()
+        settings_open_small(mut b, false)
+        b.scene = ui.Scene.open<Msg>(1024, 560.0, 300.0)
+        b.scene.prefer(.Instant)
+        b.state.h = 300.0
+        b.redraw()
+        let cases: Vec<(SettingsTab, str)> = [
+            (.General, "upd"),
+            (.Playback, "cap"),
+            (.Video, "dl"),
+            (.Sidebar, "elist"),
+            (.Privacy, "sug"),
+            (.Advanced, "keys"),
+        ]
+        for (tab, key) in cases {
+            on(mut b.state, .Settings(.Tab(tab)), mut ui.Cmds.new<Msg>())
+            b.redraw()
+            let pane = scroll_pane(b)
+            let viewport = settings_rect(b, pane)
+            let .Some(range) = b.scene.scroll_range_of(pane) else { assert false; return }
+            assert range.most > 0.0
+            settings_wheel(mut b, 99_999.0)
+            assert b.scene.scroll_of(pane) == range.most
+            let last = settings_rect(b, if tab == .Sidebar { pane.child("elist").child("e10") } else { pane.child(key) })
+            assert last.y >= viewport.y - 1.0
+            assert last.y + last.h <= viewport.y + viewport.h + 1.0
+        }
+    }
+}
+
+test "settings: Explore buttons align in columns for shown and hidden topics" {
+    provide { std.sys.Host } {
+        let b = SettingsBench.open()
+        defer b.close()
+        settings_open_small(mut b, true)
+        on(mut b.state, .Settings(.Tab(.Sidebar)), mut ui.Cmds.new<Msg>())
+        b.state.prefs.hidden_explore = ["movies"]
+        b.redraw()
+        let all = topics()
+        let ord = ordered_explore(b.state.prefs)
+        assert !b.state.prefs.hidden_explore.contains(topic_key(all[ord[1]]))
+        assert topic_key(all[ord[10]]) == "movies"
+        let list = scroll_pane(b).child("elist")
+        let shown = list.child("e1")
+        let hidden = list.child("e10")
+        for key in ["up", "dn", "sh"] {
+            let a = settings_rect(b, shown.child(key))
+            let c = settings_rect(b, hidden.child(key))
+            assert a.x == c.x && a.w == c.w
+        }
+        for row in [shown, hidden] {
+            let toggle = settings_rect(b, row.child("sh"))
+            let text = settings_rect(b, row.child("sh").child("in").child("t"))
+            assert ((text.x + text.w * 0.5) - (toggle.x + toggle.w * 0.5)).abs() < 1.0
+        }
+
+        on(mut b.state, .Settings(.Tab(.Advanced)), mut ui.Cmds.new<Msg>())
+        b.state.prefs.window_width = 1280
+        b.state.prefs.mini_width = 240
+        b.redraw()
+        let pane = scroll_pane(b)
+        for key in ["dec", "inc"] {
+            let a = settings_rect(b, pane.child("ww").child(key))
+            let c = settings_rect(b, pane.child("mw").child(key))
+            assert a.x == c.x
+        }
+    }
+}
