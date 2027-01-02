@@ -1,8 +1,8 @@
 #!/usr/bin/python3 -I
 import http.client, json, os, platform, re, subprocess, sys, urllib.request
 
-FEED = "https://api.github.com/repos/harshabuddala/bloodytube/releases/latest"
-PAGE = "https://github.com/harshabuddala/bloodytube/releases/latest"
+FEED = "https://api.github.com/repos/dansailer/bloodytube/releases/latest"
+PAGE = "https://github.com/dansailer/bloodytube/releases/latest"
 MINE = os.path.join(os.path.dirname(os.path.realpath(__file__)), "../version")
 PACKAGES = {"x86_64": "BloodyTube-amd64.deb", "aarch64": "BloodyTube-arm64.deb"}
 BROKEN = (OSError, ValueError, KeyError, TypeError, http.client.HTTPException)

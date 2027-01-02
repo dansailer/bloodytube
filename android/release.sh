@@ -3,7 +3,7 @@
 # With DRY=1 it stops before anything is put online.
 set -euo pipefail
 cd "$(dirname "$0")"
-REPO=harshabuddala/bloodytube
+REPO=dansailer/bloodytube
 name=${1:?version, such as 1.1}; shift
 [[ $name =~ ^[0-9]+(\.[0-9]+)+$ ]] || { echo "Not a version: $name"; exit 1; }
 [ $# -gt 0 ] || { echo "Say what is new"; exit 1; }
