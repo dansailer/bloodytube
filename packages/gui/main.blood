@@ -56,6 +56,8 @@ priv fn run_live() -> u8 needs { ui.WindowHost, ui.MacUnsafeHost, video.Chip, st
     s.load_saves(dir)
     s.core.clips.on = s.prefs.start_with_video
     let helper = helper_path("bloodytube-signin")
+    s.ytdlp_ok = ytdlp_ready(s.prefs.ytdlp_path)
+    s.has_updater = !helper_path("bloodytube-update").is_empty()
     let updater = if s.prefs.check_updates { helper_path("bloodytube-update") } else { "" }
     if !updater.is_empty() { s.update = .Idle }
     s.tube.on = s.prefs.start_side != "music"

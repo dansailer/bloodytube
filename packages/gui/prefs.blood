@@ -63,7 +63,27 @@ pub fn load_prefs(mut s: State, dir: str) needs { std.sys.Fs } {
         return
     }
     let text = (try std.sys.Fs.read_text(path)).ok() ?? ""
-    if read_prefs(text) is .Some(p) { s.prefs = p } else { s.core.toast = "settings.json could not be read. The usual settings are in use" }
+    if read_prefs(text) is .Some(p) { s.prefs = p } else {
+        s.prefs_broken = true
+        s.core.toast = "settings.json could not be read. The usual settings are in use"
+    }
+}
+
+pub fn save_prefs(mut s: State, dir: str) needs { std.sys.Fs } {
+    if !s.prefs_dirty { return }
+    s.prefs_dirty = false
+    if dir.is_empty() || s.prefs_broken { return }
+    s.prefs = s.prefs.tidy()
+    let _ = try std.sys.Fs.make_dir_all(dir)
+    let _ = try std.sys.Fs.write_atomic("$dir/settings.json", std.bytes.of_str(std.json.encode_pretty(s.prefs)).view_of())
+    keep_config_private(dir)
+}
+
+pub fn ytdlp_ready(path: str) -> bool needs { std.sys.Fs } {
+    if !path.starts_with("/") { return false }
+    let .Some(found) = (try std.sys.Fs.resolve(path)).ok() else { return false }
+    let .Some(st) = (try std.sys.Fs.stat(found)).ok() else { return false }
+    st.kind == .File && (st.mode & 0o111u16) != 0u16
 }
 
 priv fn keep_private(path: str, mode: u32) needs { std.sys.Fs } {

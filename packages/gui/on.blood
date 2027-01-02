@@ -486,6 +486,10 @@ priv fn route(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
         if !on && s.tube.on && s.film.broad { s.film.broad = false }
         return
     }
+    if msg is .Settings(told) {
+        on_settings(mut s, told)
+        return
+    }
     if s.shut_aside(msg) { return }
     if msg is .Tube(told) { s.heed_ask(msg); return on_tube(mut s, told, mut cmds) }
     if msg is .Hint(told) { return on_hint(mut s, told, mut cmds) }

@@ -59,6 +59,7 @@ pub enum Msg {
     CopyLink,
     GoSpot(SpotKind),
     FullScreenSync(bool),
+    Settings(SettingsMsg),
 }
 
 @derive(Copy, Eq)
@@ -118,6 +119,11 @@ pub struct State {
     pub floating: Floating = Floating {}
     pub peek: Peek = Peek {}
     pub sheet: Sheet = .None
+    pub settings_tab: SettingsTab = .General
+    pub prefs_dirty: bool = false
+    pub prefs_broken: bool = false
+    pub ytdlp_ok: bool = false
+    pub has_updater: bool = false
 }
 
 pub struct Thing {
