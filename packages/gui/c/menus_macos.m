@@ -33,6 +33,9 @@ static BOOL check_enabled(uint32_t kind, BymMenuFacts f) {
         case BYM_MENU_DOWNLOAD_PAGE: return (f.enabled & BYM_E_DOWNLOAD_PAGE) != 0;
         case BYM_MENU_COPY_LINK: return (f.enabled & BYM_E_COPY_LINK) != 0;
         case BYM_MENU_SAVE_SEARCH: return (f.enabled & BYM_E_SAVE_SEARCH) != 0;
+        case BYM_MENU_OPEN_BROWSER: return (f.enabled & BYM_E_OPEN_BROWSER) != 0;
+        case BYM_MENU_OPEN_BROWSER_AT_TIME: return (f.enabled & BYM_E_OPEN_BROWSER_TIME) != 0;
+        case BYM_MENU_RELOAD: return (f.enabled & BYM_E_RELOAD) != 0;
         case BYM_MENU_THEATRE: return (f.enabled & BYM_E_THEATRE) != 0;
         case BYM_MENU_NOW_PLAYING: return (f.enabled & BYM_E_NOW_PLAYING) != 0;
         case BYM_MENU_QUEUE: return (f.enabled & BYM_E_QUEUE) != 0;
@@ -157,6 +160,9 @@ static NSMenu *build_file_menu(void) {
     [m addItem:make_item(@"Download This Page", @"", 0, BYM_MENU_DOWNLOAD_PAGE, 0)];
     [m addItem:[NSMenuItem separatorItem]];
     [m addItem:make_item(@"Show Downloads", @"3", NSEventModifierFlagCommand, BYM_MENU_SHOW_DOWNLOADS, 0)];
+    [m addItem:[NSMenuItem separatorItem]];
+    [m addItem:make_item(@"Open in Browser", @"O", NSEventModifierFlagCommand | NSEventModifierFlagShift, BYM_MENU_OPEN_BROWSER, 0)];
+    [m addItem:make_item(@"Open in Browser at Current Time", @"", 0, BYM_MENU_OPEN_BROWSER_AT_TIME, 0)];
     return m;
 }
 
@@ -258,6 +264,8 @@ static void install_menus(void) {
 
     NSMenu *view_menu = find_submenu(bar, @"View");
     if (view_menu) {
+        [view_menu addItem:[NSMenuItem separatorItem]];
+        [view_menu addItem:make_item(@"Reload", @"r", NSEventModifierFlagCommand, BYM_MENU_RELOAD, 0)];
         [view_menu addItem:[NSMenuItem separatorItem]];
         [view_menu addItem:make_item(@"Toggle Sidebar", @"", 0, BYM_MENU_SIDEBAR, 0)];
         [view_menu addItem:make_item(@"Theatre Mode", @"", 0, BYM_MENU_THEATRE, 0)];
@@ -378,6 +386,22 @@ void bym_menu_sync(const BymMenuFacts *facts) {
                 }
             }
         }
+    }
+}
+
+void bym_menu_open_url(const uint8_t *url, size_t len) {
+    if (!url || len <= 8 || len >= 512) return;
+    if (memcmp(url, "https://", 8) != 0) return;
+    NSString *s = [[NSString alloc] initWithBytes:url length:len encoding:NSUTF8StringEncoding];
+    if (!s) return;
+    NSURL *u = [NSURL URLWithString:s];
+    if (!u || ![u.scheme isEqualToString:@"https"]) return;
+    if ([NSThread isMainThread]) {
+        [[NSWorkspace sharedWorkspace] openURL:u];
+    } else {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [[NSWorkspace sharedWorkspace] openURL:u];
+        });
     }
 }
 

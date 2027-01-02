@@ -494,6 +494,14 @@ priv fn route(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
         on_saved(mut s, told, mut cmds)
         return
     }
+    if msg is .OpenBrowser(at_time) {
+        on_open_browser(mut s, at_time)
+        return
+    }
+    if msg is .ReloadPage {
+        on_reload_page(mut s, mut cmds)
+        return
+    }
     if s.shut_aside(msg) { return }
     if msg is .Tube(told) { s.heed_ask(msg); return on_tube(mut s, told, mut cmds) }
     if msg is .Hint(told) { return on_hint(mut s, told, mut cmds) }

@@ -1,6 +1,7 @@
 #ifndef BLOODYTUBE_MENUS_H
 #define BLOODYTUBE_MENUS_H
 
+#include <stddef.h>
 #include <stdint.h>
 
 enum {
@@ -46,7 +47,10 @@ enum {
     BYM_MENU_SEARCH = 39,
     BYM_MENU_FS_ENTER = 40,
     BYM_MENU_FS_EXIT = 41,
-    BYM_MENU_SAVE_SEARCH = 42
+    BYM_MENU_SAVE_SEARCH = 42,
+    BYM_MENU_OPEN_BROWSER = 43,
+    BYM_MENU_OPEN_BROWSER_AT_TIME = 44,
+    BYM_MENU_RELOAD = 45
 };
 
 enum {
@@ -86,7 +90,10 @@ enum {
     BYM_E_ADD_QUEUE = 1u << 19,
     BYM_E_BACK = 1u << 20,
     BYM_E_FORWARD = 1u << 21,
-    BYM_E_SAVE_SEARCH = 1u << 22
+    BYM_E_SAVE_SEARCH = 1u << 22,
+    BYM_E_OPEN_BROWSER = 1u << 23,
+    BYM_E_OPEN_BROWSER_TIME = 1u << 24,
+    BYM_E_RELOAD = 1u << 25
 };
 
 enum {
@@ -124,5 +131,6 @@ int32_t bym_menu_open(int32_t wake_fd);
 void bym_menu_close(void);
 void bym_menu_sync(const BymMenuFacts *facts);
 int32_t bym_menu_take(BymMenuOrder *out);
+void bym_menu_open_url(const uint8_t *url, size_t len);
 
 #endif
