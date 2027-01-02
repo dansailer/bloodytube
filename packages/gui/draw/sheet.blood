@@ -1,0 +1,82 @@
+namespace gui
+
+priv const SHEET_W: f32 = 580.0
+priv const SHEET_H: f32 = 500.0
+
+priv fn shortcut_rows() -> Vec<(str, str)> {
+    [
+        ("Play / Pause", "Space / K"),
+        ("Next / Previous", "N / P"),
+        ("Seek backward / forward", "Left / Right, J / L"),
+        ("Volume / Mute", "Up / Down, M"),
+        ("Playback speed", "Shift < / >"),
+        ("Captions / Theatre / Full screen", "C / T / F"),
+        ("Switch YouTube / Music", "Y"),
+        ("Toggle sidebar", "B"),
+        ("Search / Command palette", "${chord("L")} / ${chord("K")}"),
+        ("Back / Forward", "${chord("[")} / ${chord("]")}"),
+        ("Home / Downloads", "${chord("1")} / ${chord("3")}"),
+        ("Settings", "${chord(",")}"),
+    ]
+}
+
+priv fn license_rows() -> Vec<(str, str)> {
+    [
+        ("BloodyTube", "MIT License"),
+        ("Blood", "Apache-2.0 / MIT"),
+        ("FFmpeg", "LGPL-2.1+ (audio-only)"),
+        ("Geist font", "SIL Open Font License 1.1"),
+        ("smear / yt-dlp ejs", "MIT / Unlicense"),
+    ]
+}
+
+priv fn draw_sheet_head(mut v: ui.View<Msg>, look: Covers, title: str) {
+    v.row("head", ui.Box { h: px(56.0), gap: 12.0, align: .Center, pad: ui.Insets.xy(20.0, 0.0) }) { v =>
+        line(mut v, "t", title, .Fill, type_of(19.0, BOLD, TEXT))
+        icon(mut v, look, "x", "close", "Close", Glyph { box: 32.0, size: 15.0, rgb: DIM }, .OpenSheet(.None))
+    }
+    v.rect("rule", ui.Box { h: px(1.0), style: v.style(ui.Style { bg: .Some(white(0.08)) }) })
+}
+
+priv fn draw_kv_rows(mut v: ui.View<Msg>, rows: Vec<(str, str)>) {
+    v.col("rows", ui.Box { gap: 4.0, pad: ui.Insets.xy(20.0, 14.0) }) { v =>
+        for i in 0..rows.len() {
+            let (k, val) = rows[i]
+            v.row("r$i", ui.Box { h: px(30.0), align: .Center }) { v =>
+                line(mut v, "k", k, .Fill, type_of(14.5, REGULAR, TEXT))
+                word(mut v, "v", val, type_of(13.5, MEDIUM, DIM))
+            }
+        }
+    }
+}
+
+priv fn draw_settings_stub(mut v: ui.View<Msg>) {
+    v.col("body", ui.Box { gap: 10.0, pad: ui.Insets.xy(20.0, 18.0) }) { v =>
+        line(mut v, "a", "Settings are stored in ~/.config/bloodytube/settings.json.", .Fill, type_of(14.5, REGULAR, TEXT))
+        line(mut v, "b", "Full in-app settings controls are coming in the next update.", .Fill, type_of(13.5, REGULAR, DIM))
+    }
+}
+
+fn draw_sheet(mut v: ui.View<Msg>, look: Covers, s: State) {
+    if s.sheet == .None { return }
+    draw_behind(mut v)
+    let w = std.f32.min(SHEET_W, s.w - 40.0)
+    let h = std.f32.min(SHEET_H, s.h - 60.0)
+    let title = match s.sheet {
+        .Shortcuts => "Keyboard Shortcuts"
+        .Licenses => "Licenses"
+        .Settings => "Settings"
+        .None => ""
+    }
+    float(mut v, "sheet", (s.w - w) * 0.5, (s.h - h) * 0.5, w, h) { v =>
+        v.col("in", ui.Box { h: .Fill }) { v =>
+            draw_sheet_head(mut v, look, title)
+            match s.sheet {
+                .Shortcuts => draw_kv_rows(mut v, shortcut_rows())
+                .Licenses => draw_kv_rows(mut v, license_rows())
+                .Settings => draw_settings_stub(mut v)
+                .None => {}
+            }
+        }
+    }
+}

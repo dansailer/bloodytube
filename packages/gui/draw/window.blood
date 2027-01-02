@@ -13,6 +13,7 @@ pub fn draw(mut v: ui.View<Msg>, look: Covers, s: State) {
         draw_hints(mut v, look, s)
         draw_aside(mut v, look, s)
         if s.core.palette is .Some(p) { draw_palette(mut v, look, s, p) }
+        draw_sheet(mut v, look, s)
         draw_toast(mut v, s)
         bind_keys(mut v, s)
     }
@@ -92,6 +93,7 @@ priv fn chords() -> Vec<(ui.KeyIn, Msg)> {
         (ch('2'), .Go(.Liked)),
         (ch('3'), .Go(.Saved)),
         (ch('f'), .FullScreen),
+        (ch(','), .OpenSheet(.Settings)),
         (.Left, .Core(.Prev)),
         (.Right, .Core(.Next)),
         (.Up, .Core(.VolumeBy(5))),
@@ -132,6 +134,6 @@ fn bind_keys(mut v: ui.View<Msg>, s: State) {
     if s.tube.on { return bind_tube_keys(mut v, s) }
     let mods = if on_mac() { ui.Mods { cmd: true } } else { ui.Mods { ctrl: true } }
     for (key, msg) in chords() { v.key(key, mods, msg.clone()) }
-    if s.core.palette is .Some(_) { return }
+    if s.core.palette is .Some(_) || s.sheet != .None { return }
     for (key, msg) in plain_keys(s) { v.key(key, ui.Mods {}, msg.clone()) }
 }

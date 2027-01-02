@@ -150,7 +150,7 @@ priv fn Lines.heed_tube(l: Lines, mut s: State) {
     for x in hints { s.hear_hints(x) }
 }
 
-priv fn Lines.pump(l: Lines, mut s: State, mut cmds: ui.Cmds<Msg>) needs { NowCenter, std.os.Libc } {
+priv fn Lines.pump(l: Lines, mut s: State, mut cmds: ui.Cmds<Msg>) needs { NowCenter, MenuBar, std.os.Libc } {
     l.wake.hush()
     let was = s.core.toast.clone()
     let news: Vec<core.Msg> = []
@@ -163,12 +163,13 @@ priv fn Lines.pump(l: Lines, mut s: State, mut cmds: ui.Cmds<Msg>) needs { NowCe
     l.heed_tube(mut s)
     l.heed_saves(mut s)
     for order in take_remotes() { s.heed(order) }
+    for order in take_menus() { if menu_msg(order) is .Some(m) { on(mut s, move m, mut cmds) } }
     l.frame_art(mut s)
     settle_toast(mut s, was, mut cmds)
     s.carry_on(mut cmds)
 }
 
-priv fn Lines.turn(l: Lines, mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>, mut ear: audio.Ear, save: str) needs { audio.Native, NowCenter, std.os.Libc, std.sys.Clock, std.sys.Fs } {
+priv fn Lines.turn(l: Lines, mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>, mut ear: audio.Ear, save: str) needs { audio.Native, NowCenter, MenuBar, std.os.Libc, std.sys.Clock, std.sys.Fs } {
     s.now_ns = std.sys.Clock.now()
     s.core.wall_s = std.time.wall_ns().to_u64() / 1_000_000_000
     if msg is .Frame && s.listens() { s.record.beat = ear.hear() }
@@ -293,7 +294,7 @@ priv fn show_film(mut r: ui.app.Runner<Pane, Msg>, b: Booth, mut look: Covers, m
     if changed || s.film.lost != was { r.invalidate(s.floating.at) }
 }
 
-priv fn window_loop(mut s: State, l: Lines, launch: Launch) -> u8 needs { ui.WindowHost, ui.MacUnsafeHost, video.Chip, audio.Native, Glass, NowCenter, std.os.Libc, std.sys.Clock, std.sys.Fs } {
+priv fn window_loop(mut s: State, l: Lines, launch: Launch) -> u8 needs { ui.WindowHost, ui.MacUnsafeHost, video.Chip, audio.Native, Glass, NowCenter, MenuBar, std.os.Libc, std.sys.Clock, std.sys.Fs } {
     Glass.settle()
     let show = Projector {}
     s.calm = Glass.calm() != 0
@@ -301,6 +302,8 @@ priv fn window_loop(mut s: State, l: Lines, launch: Launch) -> u8 needs { ui.Win
     let opening = ui.Size.new(s.prefs.window_width.to_f32(), s.prefs.window_height.to_f32())
     s.deck.live = NowCenter.open(l.wake.write) != 0
     defer NowCenter.close()
+    let _ = MenuBar.open(l.wake.write)
+    defer MenuBar.close()
     let r = ui.app.Runner.open<Pane, Msg>()
     defer r.close()
     install_fonts(mut r, launch.fonts)
@@ -324,6 +327,7 @@ priv fn window_loop(mut s: State, l: Lines, launch: Launch) -> u8 needs { ui.Win
         if !more || !r.is_open(Pane.Main) { break }
         if s.listens() != hears { hears = !hears; audio.listen(hears) }
         sync_window(mut r, l, mut look, mut s, mut dressed)
+        if dressed { sync_menus(s) }
         tend_float(mut r, mut s, mut small)
         show_film(mut r, l.booth, mut look, mut show, mut s, was_seen)
         show_peek(mut r, mut look, mut peek, mut s, s.wet.seen)
@@ -331,7 +335,7 @@ priv fn window_loop(mut s: State, l: Lines, launch: Launch) -> u8 needs { ui.Win
     if dressed { 0 } else { 2 }
 }
 
-priv fn run_lanes(mut s: State, l: Lines, launch: Launch) -> u8 needs { ui.WindowHost, ui.MacUnsafeHost, video.Chip, std.sys.Host, std.sys.ProcSys, std.os.Libc, http.Client, audio.Native, innertube.JscUnlock, innertube.SixLine, Glass, NowCenter, std.tasks.Tasks } {
+priv fn run_lanes(mut s: State, l: Lines, launch: Launch) -> u8 needs { ui.WindowHost, ui.MacUnsafeHost, video.Chip, std.sys.Host, std.sys.ProcSys, std.os.Libc, http.Client, audio.Native, innertube.JscUnlock, innertube.SixLine, Glass, NowCenter, MenuBar, std.tasks.Tasks } {
     let status: u8 = 0
     provide { FromWindow(l.wake) } {
         scope {
@@ -374,7 +378,7 @@ priv fn run_lanes(mut s: State, l: Lines, launch: Launch) -> u8 needs { ui.Windo
     status
 }
 
-pub fn run_window(move s: State, launch: Launch) -> u8 needs { ui.WindowHost, ui.MacUnsafeHost, video.Chip, std.sys.Host, std.sys.ProcSys, std.os.Libc, http.Client, audio.Native, innertube.JscUnlock, innertube.SixLine, Glass, NowCenter, std.tasks.Tasks } {
+pub fn run_window(move s: State, launch: Launch) -> u8 needs { ui.WindowHost, ui.MacUnsafeHost, video.Chip, std.sys.Host, std.sys.ProcSys, std.os.Libc, http.Client, audio.Native, innertube.JscUnlock, innertube.SixLine, Glass, NowCenter, MenuBar, std.tasks.Tasks } {
     Glass.keep_title_bar()
     let l = Lines.open(launch)
     defer l.release()

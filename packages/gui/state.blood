@@ -55,7 +55,11 @@ pub enum Msg {
     Hint(HintMsg),
     Save(SaveMsg),
     Slip { key: str, by: f32, most: f32 },
+    OpenSheet(Sheet),
 }
+
+@derive(Copy, Eq)
+pub enum Sheet { None, Shortcuts, Licenses, Settings }
 
 @derive(Copy, Eq)
 pub enum Door { Idle, Restoring, Entering, Leaving }
@@ -110,6 +114,7 @@ pub struct State {
     pub aside: bool = false
     pub floating: Floating = Floating {}
     pub peek: Peek = Peek {}
+    pub sheet: Sheet = .None
 }
 
 pub struct Thing {
