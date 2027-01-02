@@ -1442,3 +1442,20 @@ test "the wheel scrolls the music library beside the account" {
         }
     }
 }
+
+test "every Explore topic has its own sign" {
+    let all = topics()
+    for i in 0..all.len() {
+        assert(!sign_source(all[i].sign).is_empty())
+        assert(all[i].sign != "topic")
+        for j in 0..i { assert(all[i].sign != all[j].sign) }
+        let pixels = raster_sign(all[i].sign, DIM, 22)
+        assert(pixels.len() == 22 * 22 * 4)
+        let visible: u64 = 0
+        for k in 0u64..484 {
+            if pixels[k * 4 + 3] > 0 { visible += 1 }
+        }
+        assert(visible > 0)
+    }
+    assert(!sign_source("topic").is_empty())
+}
