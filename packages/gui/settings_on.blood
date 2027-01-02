@@ -35,7 +35,12 @@ priv fn step_u32(cur: u32, delta: i64, lo: u32, hi: u32) -> u32 {
 
 pub fn on_settings(mut s: State, msg: SettingsMsg) {
     match msg {
-        .Tab(tab) => s.settings_tab = tab
+        .Tab(tab) => {
+            if s.settings_tab != tab {
+                s.settings_tab = tab
+                s.settings_scroll_gen += 1
+            }
+        }
         .StartSide(music) => {
             s.prefs.start_side = if music { "music" } else { "youtube" }
             s.prefs_dirty = true

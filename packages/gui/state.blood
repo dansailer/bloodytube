@@ -120,6 +120,7 @@ pub struct State {
     pub peek: Peek = Peek {}
     pub sheet: Sheet = .None
     pub settings_tab: SettingsTab = .General
+    pub settings_scroll_gen: u64 = 0
     pub prefs_dirty: bool = false
     pub prefs_broken: bool = false
     pub ytdlp_ok: bool = false

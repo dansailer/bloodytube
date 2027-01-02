@@ -461,9 +461,11 @@ priv fn State.turns_tube(s: State, msg: Msg) -> bool {
 priv fn route(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
     if msg is .OpenSheet(sheet) {
         s.sheet = if s.sheet == sheet { .None } else { sheet }
+        s.settings_scroll_gen += 1
         s.core.palette = .None
         return
     }
+    if s.sheet == .Settings && msg is .Scroll(_) | .SideScroll(_) | .RightScroll(_) | .Slip { .. } | .Tube(.Wheel(_)) { return }
     if msg is .Escape && s.sheet != .None {
         s.sheet = .None
         return

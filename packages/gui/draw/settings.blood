@@ -200,7 +200,10 @@ fn draw_settings_panel(mut v: ui.View<Msg>, look: Covers, s: State) {
     v.row("body", ui.Box { h: .Fill, gap: 0.0 }) { v =>
         draw_settings_nav(mut v, s.settings_tab)
         v.rect("div", ui.Box { w: px(1.0), h: .Fill, style: v.style(ui.Style { bg: .Some(white(0.08)) }) })
-        v.col("pane", ui.Box { h: .Fill, gap: 14.0, pad: ui.Insets.xy(20.0, 16.0) }) { v =>
+        let gen = s.settings_scroll_gen
+        let panel_h = std.f32.min(SET_H, s.h - 60.0)
+        let pane_h = std.f32.max(panel_h - 57.0 - if s.prefs_broken { 36.0 } else { 0.0 }, 0.0)
+        v.scroll("pane$gen", ui.Box { h: px(pane_h), gap: 14.0, pad: ui.Insets.xy(20.0, 16.0), style: v.style(ui.Style { clip_children: true, scroll_fade_top: 12u8 }) }) { v =>
             match s.settings_tab {
                 .General => draw_general_tab(mut v, s)
                 .Playback => draw_playback_tab(mut v, s)
