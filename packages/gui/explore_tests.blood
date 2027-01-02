@@ -1,0 +1,40 @@
+namespace gui
+
+test "explore: default order, hiding individual and all topics, and heading visibility" {
+    let s = State {}
+    assert visible_explore(s.prefs).len() == topics().len()
+    let all = topics()
+    let cmds = ui.Cmds.new<Msg>()
+    on(mut s, .Settings(.ExploreToggle("gaming")), mut cmds)
+    assert s.prefs.hidden_explore == ["gaming"]
+    assert visible_explore(s.prefs).len() == all.len() - 1
+    for t in all {
+        if topic_key(t) != "gaming" { on(mut s, .Settings(.ExploreToggle(topic_key(t))), mut cmds) }
+    }
+    assert visible_explore(s.prefs).is_empty()
+    let rows = s.guide_rows()
+    for r in rows {
+        if r is .Head(h) { assert h != "Explore" }
+        assert !(r is .Topic(_))
+    }
+}
+
+test "explore: reorder, deduplication, unknown keys dropped, and reset" {
+    let raw = "{\"explore_order\":[\"Podcasts\",\"bogus\",\"podcasts\",\"Music\"],\"hidden_explore\":[\"News\",\"nope\",\"news\"]}"
+    let .Some(p) = read_prefs(raw) else { assert false; return }
+    assert p.explore_order == ["podcasts", "music"]
+    assert p.hidden_explore == ["news"]
+    let ord = ordered_explore(p)
+    let all = topics()
+    assert topic_key(all[ord[0]]) == "podcasts"
+    assert topic_key(all[ord[1]]) == "music"
+    assert ord.len() == all.len()
+    let s = State { prefs: p }
+    let cmds = ui.Cmds.new<Msg>()
+    on(mut s, .Settings(.ExploreMove("music", -1)), mut cmds)
+    let ord2 = ordered_explore(s.prefs)
+    assert topic_key(all[ord2[0]]) == "music"
+    assert topic_key(all[ord2[1]]) == "podcasts"
+    on(mut s, .Settings(.ExploreReset), mut cmds)
+    assert s.prefs.hidden_explore.is_empty() && s.prefs.explore_order.is_empty()
+}
