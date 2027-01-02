@@ -9,7 +9,7 @@
 enum { MAIN_HIDDEN = 1, PIP_PRESENT = 2, PIP_HIDDEN = 4 };
 
 static pthread_mutex_t awake_lock = PTHREAD_MUTEX_INITIALIZER;
-static IOPMAssertionID assertion = kIOPMAssertionID_Invalid;
+static IOPMAssertionID assertion = 0;
 static bool held = false;
 static int32_t awake_fd = -1;
 static NSMutableArray<id> *awake_observers;
@@ -17,13 +17,13 @@ static NSMutableArray<id> *awake_observers;
 static void release_awake(void) {
     if (!held) return;
     IOPMAssertionRelease(assertion);
-    assertion = kIOPMAssertionID_Invalid;
+    assertion = 0;
     held = false;
 }
 
 static void hold_awake(void) {
     if (held) return;
-    IOPMAssertionID created = kIOPMAssertionID_Invalid;
+    IOPMAssertionID created = 0;
     IOReturn result = IOPMAssertionCreateWithName(kIOPMAssertionTypePreventUserIdleDisplaySleep, kIOPMAssertionLevelOn, CFSTR("BloodyTube video playback"), &created);
     if (result != kIOReturnSuccess) return;
     assertion = created;
