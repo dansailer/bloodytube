@@ -297,7 +297,7 @@ priv fn show_film(mut r: ui.app.Runner<Pane, Msg>, b: Booth, mut look: Covers, m
     if changed || s.film.lost != was { r.invalidate(s.floating.at) }
 }
 
-priv fn window_loop(mut s: State, l: Lines, launch: Launch) -> u8 needs { ui.WindowHost, ui.MacUnsafeHost, video.Chip, audio.Native, Glass, NowCenter, MenuBar, std.os.Libc, std.sys.Clock, std.sys.Fs } {
+priv fn window_loop(mut s: State, l: Lines, launch: Launch) -> u8 needs { ui.WindowHost, ui.MacUnsafeHost, video.Chip, audio.Native, Glass, NowCenter, MenuBar, DisplayAwake, std.os.Libc, std.sys.Clock, std.sys.Fs } {
     Glass.settle()
     let show = Projector {}
     s.calm = Glass.calm() != 0
@@ -317,6 +317,9 @@ priv fn window_loop(mut s: State, l: Lines, launch: Launch) -> u8 needs { ui.Win
     let dressed = false
     let was_seen = false
     let ear = audio.Ear.new()
+    let awake = Awake {}
+    DisplayAwake.open(l.wake.write)
+    defer DisplayAwake.close()
     let hears = false
     while !s.core.quit {
         note_visibility(l, mut s, mut was_seen)
@@ -334,11 +337,12 @@ priv fn window_loop(mut s: State, l: Lines, launch: Launch) -> u8 needs { ui.Win
         tend_float(mut r, mut s, mut small)
         show_film(mut r, l.booth, mut look, mut show, mut s, was_seen)
         show_peek(mut r, mut look, mut peek, mut s, s.wet.seen)
+        awake.update(s)
     }
     if dressed { 0 } else { 2 }
 }
 
-priv fn run_lanes(mut s: State, l: Lines, launch: Launch) -> u8 needs { ui.WindowHost, ui.MacUnsafeHost, video.Chip, std.sys.Host, std.sys.ProcSys, std.os.Libc, http.Client, audio.Native, innertube.JscUnlock, innertube.SixLine, Glass, NowCenter, MenuBar, std.tasks.Tasks } {
+priv fn run_lanes(mut s: State, l: Lines, launch: Launch) -> u8 needs { ui.WindowHost, ui.MacUnsafeHost, video.Chip, std.sys.Host, std.sys.ProcSys, std.os.Libc, http.Client, audio.Native, innertube.JscUnlock, innertube.SixLine, Glass, NowCenter, MenuBar, DisplayAwake, std.tasks.Tasks } {
     let status: u8 = 0
     provide { FromWindow(l.wake) } {
         scope {
@@ -381,7 +385,7 @@ priv fn run_lanes(mut s: State, l: Lines, launch: Launch) -> u8 needs { ui.Windo
     status
 }
 
-pub fn run_window(move s: State, launch: Launch) -> u8 needs { ui.WindowHost, ui.MacUnsafeHost, video.Chip, std.sys.Host, std.sys.ProcSys, std.os.Libc, http.Client, audio.Native, innertube.JscUnlock, innertube.SixLine, Glass, NowCenter, MenuBar, std.tasks.Tasks } {
+pub fn run_window(move s: State, launch: Launch) -> u8 needs { ui.WindowHost, ui.MacUnsafeHost, video.Chip, std.sys.Host, std.sys.ProcSys, std.os.Libc, http.Client, audio.Native, innertube.JscUnlock, innertube.SixLine, Glass, NowCenter, MenuBar, DisplayAwake, std.tasks.Tasks } {
     Glass.keep_title_bar()
     let l = Lines.open(launch)
     defer l.release()

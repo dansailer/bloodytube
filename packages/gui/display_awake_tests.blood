@@ -1,0 +1,153 @@
+namespace gui
+
+priv fn awake_tell(mut s: State, msg: Msg) { on(mut s, msg.clone(), mut ui.Cmds.new<Msg>()) }
+
+priv fn awake_video() -> State {
+    let s = State { w: 1280.0, h: 820.0, calm: true }
+    awake_tell(mut s, .Tube(.Switch))
+    awake_tell(mut s, .Tube(.Open(core.Video { id: "v1", title: "Video", by: "Someone", length: "2:00" })))
+    s.core.play.status = .Playing
+    s.film.wide = 1280
+    s.film.high = 720
+    s
+}
+
+priv fn awake_music() -> State {
+    let s = State { w: 1280.0, h: 820.0, calm: true }
+    let id = s.core.lib.intern(core.Track { id: "song", title: "Song", artist: "Band", album: "LP", duration_ms: 200_000, cover_url: "" })
+    tell_core(mut s, .PlayListAt { tracks: [id], at: 0 })
+    s.core.play.status = .Playing
+    s
+}
+
+priv fn awake_now(s: State, windows: i32) -> bool { keep_display_awake(s.awake_facts(windows), false) }
+
+test "the display stays awake for every visible video view" {
+    let s = awake_video()
+    assert(s.screen() == .Watch && awake_now(s, 0))
+    awake_tell(mut s, .Broad)
+    assert(s.film.broad && awake_now(s, 0))
+    awake_tell(mut s, .FullScreen)
+    assert(awake_now(s, 0))
+    let mini = awake_video()
+    awake_tell(mut mini, .Tube(.Visit(Spot { kind: .Found, id: "cats" })))
+    assert(mini.screen() == .Mini && awake_now(mini, 0))
+    awake_tell(mut mini, .Tube(.Pip))
+    assert(mini.screen() == .Float && awake_now(mini, AWAKE_PIP_PRESENT))
+}
+
+test "the display stays awake while a short plays" {
+    let s = awake_video()
+    s.tube.here = Shown { spot: Spot { kind: .Shorts, id: "v1" } }
+    s.tube.reels.playing = "v1"
+    assert(s.on_shorts() && s.screen() == .Watch && awake_now(s, 0))
+    s.core.play.status = .Paused
+    assert(!awake_now(s, 0))
+}
+
+test "stopping video playback releases the display" {
+    let s = awake_video()
+    for status in [core.PlayStatus.Paused, .Ended, .Stopped, .Failed] {
+        s.core.play.status = .Playing
+        let a = Awake {}
+        assert(a.change(s, 0) && a.held)
+        s.core.play.status = status
+        assert(a.change(s, 0) && !a.held)
+    }
+}
+
+test "closing the video or quitting releases the display" {
+    let s = awake_video()
+    let a = Awake {}
+    assert(a.change(s, 0))
+    awake_tell(mut s, .Tube(.Visit(Spot { kind: .Found, id: "cats" })))
+    awake_tell(mut s, .Pip(.Drop))
+    assert(a.change(s, 0) && !a.held)
+    let q = awake_video()
+    let b = Awake {}
+    assert(b.change(q, 0))
+    q.core.quit = true
+    assert(b.change(q, 0) && !b.held)
+}
+
+test "a minimized or hidden main window releases the display unless picture in picture shows" {
+    let s = awake_video()
+    let a = Awake {}
+    assert(a.change(s, 0))
+    assert(a.change(s, AWAKE_MAIN_HIDDEN) && !a.held)
+    assert(a.change(s, 0) && a.held)
+    awake_tell(mut s, .Tube(.Pip))
+    assert(!a.change(s, AWAKE_MAIN_HIDDEN | AWAKE_PIP_PRESENT) && a.held)
+    assert(a.change(s, AWAKE_MAIN_HIDDEN | AWAKE_PIP_PRESENT | AWAKE_PIP_HIDDEN) && !a.held)
+    awake_tell(mut s, .Pip(.Shut))
+    assert(!awake_now(s, 0))
+}
+
+test "buffering keeps an existing display assertion but does not start one" {
+    let s = awake_video()
+    let a = Awake {}
+    s.core.play.status = .Loading
+    assert(!a.change(s, 0) && !a.held)
+    s.core.play.status = .Playing
+    s.film.wide = 0
+    assert(!a.change(s, 0) && !a.held)
+    s.film.wide = 1280
+    assert(a.change(s, 0) && a.held)
+    s.core.play.status = .Loading
+    assert(!a.change(s, 0) && a.held)
+    s.film.wide = 0
+    assert(!a.change(s, 0) && a.held)
+    s.core.play.status = .Playing
+    s.film.wide = 1280
+    assert(!a.change(s, 0) && a.held)
+    s.film.lost = true
+    assert(a.change(s, 0) && !a.held)
+}
+
+test "the display assertion changes only when playback state changes" {
+    let s = awake_video()
+    let a = Awake {}
+    let changes: u32 = 0
+    for status in [core.PlayStatus.Playing, .Playing, .Loading, .Playing, .Paused, .Paused, .Playing] {
+        s.core.play.status = status
+        if a.change(s, 0) { changes += 1 }
+    }
+    assert(changes == 3 && a.held)
+    s.core.play.muted = true
+    assert(!a.change(s, 0) && a.held)
+}
+
+test "audio only music and silent hover previews leave the display alone" {
+    let s = awake_music()
+    assert(!awake_now(s, 0))
+    s.core.drawer = .Now
+    assert(s.screen() == .Stage && !awake_now(s, 0))
+    s.core.clips.on = true
+    s.core.clips.known.insert("song", "")
+    s.film.wide = 1280
+    assert(!awake_now(s, 0))
+    let p = State {}
+    p.tube.on = true
+    p.peek.on = true
+    p.peek.id = "preview"
+    assert(!awake_now(p, 0))
+    s.tube.on = true
+    s.peek.on = true
+    assert(!awake_now(s, 0))
+}
+
+test "music keeps the display awake only while its video is shown" {
+    let s = awake_music()
+    s.core.drawer = .Now
+    s.core.clips.on = true
+    s.core.clips.known.insert("song", "clip")
+    s.film.wide = 1280
+    let a = Awake {}
+    assert(a.change(s, 0) && a.held)
+    s.core.drawer = .Hidden
+    assert(a.change(s, 0) && !a.held)
+    s.core.drawer = .Now
+    assert(a.change(s, 0) && a.held)
+    awake_tell(mut s, .Film(false))
+    assert(a.change(s, 0) && !a.held)
+}

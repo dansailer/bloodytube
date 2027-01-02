@@ -18,5 +18,8 @@ clang "${flags[@]}" -Ipackages/innertube/c -g -fsanitize=address,undefined \
   packages/innertube/c/jsc_unlock_macos.m scripts/jsc_unlock_test.m \
   -framework Foundation -framework JavaScriptCore -o "$dir/jsc_unlock_test"
 "$dir/jsc_unlock_test" "$dir"
+clang "${flags[@]}" -c packages/gui/c/display_awake_macos.m -o "$dir/display_awake.o"
+clang "${flags[@]}" -g -fsanitize=address,undefined scripts/display_awake_test.m   -framework Cocoa -framework IOKit -o "$dir/display_awake_test"
+"$dir/display_awake_test"
 wait "$updates"
-echo "checked now playing and persistent JSC unlocker: caching, reloads, refusals and teardown"
+echo "checked now playing, display assertions and persistent JSC unlocker: caching, reloads, refusals and teardown"
