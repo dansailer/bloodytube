@@ -1,0 +1,91 @@
+namespace gui
+
+test "searches: pin, restore filters, sidebar rows, reorder, edit, delete and undo" {
+    let s = State {}
+    s.tube.on = true
+    let cmds = ui.Cmds.new<Msg>()
+    assert !is_current_search_saved(s)
+    on(mut s, .Tube(.Visit(Spot { kind: .Found, id: "bass tone" })), mut cmds)
+    on(mut s, .Tube(.Sift(.Press(0))), mut cmds)
+    on(mut s, .Tube(.Sift(.Popular(true))), mut cmds)
+    assert menu_facts(s).enabled & E_SAVE_SEARCH != 0
+    on(mut s, .Saved(.ToggleCurrent), mut cmds)
+    assert is_current_search_saved(s)
+    assert menu_facts(s).checked & C_SAVE_SEARCH != 0
+    assert s.saved_searches.len() == 1
+    assert s.saved_searches[0].query == "bass tone"
+    assert s.saved_searches[0].filters == ["Videos"]
+    assert s.saved_searches[0].popular
+    let rows = s.guide_rows()
+    assert rows.contains(.Head("Saved Searches"))
+    assert rows.contains(.SavedSearch(0))
+
+    let id1 = s.saved_searches[0].id
+    on(mut s, .Saved(.StartEdit(id1)), mut cmds)
+    on(mut s, .Saved(.EditName("My Bass")), mut cmds)
+    on(mut s, .Saved(.SaveEdit), mut cmds)
+    assert s.saved_searches[0].display_name() == "My Bass"
+
+    on(mut s, .Saved(.NewQuery("synthwave")), mut cmds)
+    on(mut s, .Saved(.AddNew), mut cmds)
+    assert s.saved_searches.len() == 2
+    let id2 = s.saved_searches[1].id
+    on(mut s, .Saved(.Move(id2, -1)), mut cmds)
+    assert s.saved_searches[0].id == id2
+
+    on(mut s, .Tube(.Visit(Spot {})), mut cmds)
+    assert s.tube.here.spot.kind == .Home
+    on(mut s, .Saved(.Open(id1)), mut cmds)
+    assert s.tube.here.spot.kind == .Found
+    assert s.tube.here.spot.id == "bass tone"
+    assert s.tube.here.sift.popular
+    assert sift_to_labels(s.tube.here.sift) == ["Videos"]
+
+    on(mut s, .Saved(.Delete(id1)), mut cmds)
+    assert s.saved_searches.len() == 1
+    assert s.deleted_search is .Some(_)
+    on(mut s, .Saved(.UndoDelete), mut cmds)
+    assert s.saved_searches.len() == 2
+}
+
+test "searches: atomic save with 0600, demo mode skipped, corrupt file protected, limits enforced" {
+    provide { std.sys.Host } {
+        let dir = "/tmp/bloodytube-searches-test"
+        let _ = try std.sys.Fs.remove_tree(dir)
+        defer { let _ = try std.sys.Fs.remove_tree(dir) }
+        std.sys.Fs.make_dir_all(dir)?
+        let s = State {}
+        let cmds = ui.Cmds.new<Msg>()
+        on(mut s, .Saved(.NewQuery("jazz")), mut cmds)
+        on(mut s, .Saved(.AddNew), mut cmds)
+        save_saved_searches(mut s, "")
+        assert !(std.sys.Fs.exists("$dir/searches.json") ?? false)
+
+        s.searches_dirty = true
+        save_saved_searches(mut s, dir)
+        assert (std.sys.Fs.exists("$dir/searches.json") ?? false)
+        let st = std.sys.Fs.stat("$dir/searches.json")?
+        assert (st.mode & 0o777u16) == 0o600u16
+
+        let s2 = State {}
+        load_saved_searches(mut s2, dir)
+        assert s2.saved_searches.len() == 1
+        assert s2.saved_searches[0].query == "jazz"
+    }
+
+    provide { std.sys.MemFs } {
+        std.sys.Fs.make_dir_all("/cfg")?
+        std.sys.Fs.write_atomic("/cfg/searches.json", std.bytes.of_str("{bad").view_of())?
+        let s = State {}
+        load_saved_searches(mut s, "/cfg")
+        assert s.searches_broken
+        s.searches_dirty = true
+        save_saved_searches(mut s, "/cfg")
+        let raw = std.sys.Fs.read_text("/cfg/searches.json")?
+        assert raw == "{bad"
+    }
+
+    let raw: Vec<SavedSearch> = [SavedSearch { query: "q$i" } for i in 0u64..60]
+    let tidied = tidy_saved_searches(raw)
+    assert tidied.len() == MAX_SAVED_SEARCHES
+}

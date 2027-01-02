@@ -1,0 +1,315 @@
+namespace gui
+
+pub const MAX_SAVED_SEARCHES: u64 = 50
+pub const MAX_SAVED_QUERY_LEN: u64 = 120
+
+@derive(Eq, std.Json)
+pub struct SavedSearch {
+    pub id: u64 = 0
+    pub name: str = ""
+    pub query: str = ""
+    pub side: str = "youtube"
+    pub filters: Vec<str> = []
+    pub popular: bool = false
+}
+
+@derive(std.Json)
+pub struct SavedSearchFile {
+    pub items: Vec<SavedSearch> = []
+}
+
+@derive(Eq)
+pub enum SavedMsg {
+    ToggleCurrent
+    Open(u64)
+    Move(u64, i64)
+    Delete(u64)
+    UndoDelete
+    StartEdit(u64)
+    EditName(str)
+    EditQuery(str)
+    SaveEdit
+    CancelEdit
+    NewQuery(str)
+    AddNew
+}
+
+pub fn SavedSearch.display_name(item: SavedSearch) -> str {
+    let n = item.name.trim()
+    if n.is_empty() { item.query.clone() } else { n }
+}
+
+priv fn trim_limit(s: str, max_len: u64) -> str {
+    let t = s.trim()
+    if t.len() <= max_len { return t }
+    let raw = std.bytes.of_str(t)
+    let cut = max_len
+    while cut > 0 && (raw[cut] & 0xc0u8) == 0x80u8 { cut -= 1 }
+    std.text.from_utf8_lossy(raw[0..cut]).trim()
+}
+
+pub fn sift_to_labels(f: Sift) -> Vec<str> {
+    let picks = sift_picks()
+    let out: Vec<str> = []
+    for i in f.on {
+        if i < picks.len() && !out.contains(picks[i].label) { out.push(picks[i].label.clone()) }
+    }
+    out
+}
+
+pub fn sift_from_labels(labels: Vec<str>, popular: bool) -> Sift {
+    let picks = sift_picks()
+    let f = Sift { popular }
+    for l in labels {
+        for i in 0..picks.len() {
+            if picks[i].label == l { f.press(i); break }
+        }
+    }
+    f
+}
+
+priv fn tidy_filters(labels: Vec<str>) -> Vec<str> {
+    let picks = sift_picks()
+    let out: Vec<str> = []
+    for l in labels {
+        let clean = l.trim()
+        let ok = for p in picks { if p.label == clean { break true } } else { false }
+        if ok && !out.contains(clean) { out.push(clean) }
+    }
+    out
+}
+
+priv fn same_search(a: SavedSearch, b: SavedSearch) -> bool {
+    a.side == b.side && std.text.lower(a.query) == std.text.lower(b.query) && a.filters == b.filters && a.popular == b.popular
+}
+
+pub fn tidy_saved_searches(raw: Vec<SavedSearch>) -> Vec<SavedSearch> {
+    let out: Vec<SavedSearch> = []
+    let next_id: u64 = 1
+    for item in raw {
+        if item.id >= next_id { next_id = item.id + 1 }
+    }
+    let used_ids: Vec<u64> = []
+    for item in raw {
+        if out.len() >= MAX_SAVED_SEARCHES { break }
+        let q = trim_limit(item.query, MAX_SAVED_QUERY_LEN)
+        if q.is_empty() { continue }
+        let side = if std.text.lower(item.side.trim()) == "music" { "music" } else { "youtube" }
+        let filters = if side == "youtube" { tidy_filters(item.filters) } else { [] }
+        let popular = side == "youtube" && item.popular
+        let name = trim_limit(item.name, MAX_SAVED_QUERY_LEN)
+        let id = if item.id > 0 && !used_ids.contains(item.id) { item.id } else { let nid = next_id; next_id += 1; nid }
+        let clean = SavedSearch { id, name, query: q, side, filters, popular }
+        let dup = false
+        for existing in out { if same_search(existing, clean) { dup = true; break } }
+        if dup { continue }
+        used_ids.push(id)
+        out.push(clean)
+    }
+    out
+}
+
+pub fn read_saved_searches(text: str) -> Option<Vec<SavedSearch>> {
+    if (try std.json.decode<SavedSearchFile>(text)).ok() is .Some(f) { .Some(tidy_saved_searches(f.items)) } else { .None }
+}
+
+pub fn load_saved_searches(mut s: State, dir: str) needs { std.sys.Fs } {
+    if dir.is_empty() { return }
+    let path = "$dir/searches.json"
+    if !(std.sys.Fs.exists(path) ?? false) { return }
+    let text = (try std.sys.Fs.read_text(path)).ok() ?? ""
+    if read_saved_searches(text) is .Some(items) { s.saved_searches = items } else {
+        s.searches_broken = true
+        s.core.toast = "searches.json could not be read"
+    }
+}
+
+pub fn save_saved_searches(mut s: State, dir: str) needs { std.sys.Fs } {
+    if !s.searches_dirty { return }
+    s.searches_dirty = false
+    if dir.is_empty() || s.searches_broken { return }
+    s.saved_searches = tidy_saved_searches(s.saved_searches)
+    let _ = try std.sys.Fs.make_dir_all(dir)
+    let data = SavedSearchFile { items: s.saved_searches.clone() }
+    let _ = try std.sys.Fs.write_atomic("$dir/searches.json", std.bytes.of_str(std.json.encode_pretty(data)).view_of())
+    keep_config_private(dir)
+}
+
+pub fn current_search_candidate(s: State) -> Option<SavedSearch> {
+    if s.tube.on {
+        if s.tube.here.spot.kind != .Found { return .None }
+        let q = trim_limit(s.tube.here.spot.id, MAX_SAVED_QUERY_LEN)
+        if q.is_empty() { return .None }
+        return .Some(SavedSearch {
+            query: q,
+            side: "youtube",
+            filters: sift_to_labels(s.tube.here.sift),
+            popular: s.tube.here.sift.popular,
+        })
+    }
+    if s.core.page != .Search { return .None }
+    let q = trim_limit(s.core.query, MAX_SAVED_QUERY_LEN)
+    if q.is_empty() { return .None }
+    .Some(SavedSearch { query: q, side: "music" })
+}
+
+pub fn is_current_search_saved(s: State) -> bool {
+    let .Some(cur) = current_search_candidate(s) else { return false }
+    for item in s.saved_searches { if same_search(item, cur) { return true } }
+    false
+}
+
+pub fn tube_saved_searches(s: State) -> Vec<SavedSearch> {
+    [x.clone() for x in s.saved_searches if x.side == "youtube"]
+}
+
+pub fn searches_stamp(items: Vec<SavedSearch>) -> u64 {
+    let h: u64 = items.len()
+    for x in items {
+        h = stamp([h, x.id, x.display_name().len(), x.query.len(), if x.side == "youtube" { 1 } else { 2 }])
+    }
+    h
+}
+
+priv fn next_search_id(items: Vec<SavedSearch>) -> u64 {
+    let mx: u64 = 0
+    for x in items { if x.id > mx { mx = x.id } }
+    mx + 1
+}
+
+priv fn mark_searches_dirty(mut s: State) {
+    s.searches_dirty = true
+    s.settle_guide()
+}
+
+fn on_saved(mut s: State, told: SavedMsg, mut cmds: ui.Cmds<Msg>) {
+    match told {
+        .ToggleCurrent => {
+            let .Some(cur) = current_search_candidate(s) else { return }
+            let found_i: Option<u64> = .None
+            for i in 0..s.saved_searches.len() {
+                if same_search(s.saved_searches[i], cur) { found_i = .Some(i); break }
+            }
+            if found_i is .Some(idx) {
+                let removed = s.saved_searches[idx].clone()
+                s.saved_searches = [s.saved_searches[i].clone() for i in 0..s.saved_searches.len() if i != idx]
+                s.deleted_search = .Some((idx, removed))
+                s.core.toast = "Removed saved search"
+                mark_searches_dirty(mut s)
+                return
+            }
+            if s.saved_searches.len() >= MAX_SAVED_SEARCHES {
+                s.core.toast = "Saved searches limit reached ($MAX_SAVED_SEARCHES)"
+                return
+            }
+            let item = SavedSearch {
+                id: next_search_id(s.saved_searches),
+                name: "",
+                query: cur.query,
+                side: cur.side,
+                filters: cur.filters,
+                popular: cur.popular,
+            }
+            s.saved_searches.push(item)
+            s.core.toast = "Saved search"
+            mark_searches_dirty(mut s)
+        }
+        .Open(id) => {
+            let found: Option<SavedSearch> = .None
+            for x in s.saved_searches { if x.id == id { found = .Some(x.clone()); break } }
+            let .Some(item) = found else { return }
+            if item.side == "youtube" {
+                if !s.tube.on { on(mut s, .Tube(.Switch), mut cmds) }
+                let f = sift_from_labels(item.filters, item.popular)
+                let spot = Spot { kind: .Found, id: item.query.clone(), params: f.params() }
+                on(mut s, .Tube(.Visit(spot)), mut cmds)
+                s.tube.here.sift = f
+                s.ask = item.query
+            } else {
+                if s.tube.on { on(mut s, .Tube(.Switch), mut cmds) }
+                on(mut s, .Ask(item.query.clone()), mut cmds)
+                on(mut s, .AskNow, mut cmds)
+            }
+        }
+        .Move(id, delta) => {
+            let at: Option<u64> = .None
+            for i in 0..s.saved_searches.len() { if s.saved_searches[i].id == id { at = .Some(i); break } }
+            let .Some(idx) = at else { return }
+            let target = idx.to_i64() + delta
+            if target < 0 || target >= s.saved_searches.len().to_i64() { return }
+            let dst = target.to_u64()
+            let a = s.saved_searches[idx].clone()
+            let b = s.saved_searches[dst].clone()
+            s.saved_searches[idx] = b
+            s.saved_searches[dst] = a
+            mark_searches_dirty(mut s)
+        }
+        .Delete(id) => {
+            let at: Option<u64> = .None
+            for i in 0..s.saved_searches.len() { if s.saved_searches[i].id == id { at = .Some(i); break } }
+            let .Some(idx) = at else { return }
+            let removed = s.saved_searches[idx].clone()
+            s.saved_searches = [s.saved_searches[i].clone() for i in 0..s.saved_searches.len() if i != idx]
+            s.deleted_search = .Some((idx, removed))
+            if s.editing_search == id { s.editing_search = 0 }
+            s.core.toast = "Removed saved search"
+            mark_searches_dirty(mut s)
+        }
+        .UndoDelete => {
+            let .Some((idx, item)) = s.deleted_search.clone() else { return }
+            s.deleted_search = .None
+            if s.saved_searches.len() >= MAX_SAVED_SEARCHES { return }
+            let out: Vec<SavedSearch> = []
+            let at = std.num.min(idx, s.saved_searches.len())
+            for i in 0..at { out.push(s.saved_searches[i].clone()) }
+            out.push(item)
+            for i in at..s.saved_searches.len() { out.push(s.saved_searches[i].clone()) }
+            s.saved_searches = tidy_saved_searches(out)
+            s.core.toast = "Restored saved search"
+            mark_searches_dirty(mut s)
+        }
+        .StartEdit(id) => {
+            for x in s.saved_searches {
+                if x.id == id {
+                    s.editing_search = id
+                    s.edit_search_name = x.name.clone()
+                    s.edit_search_query = x.query.clone()
+                    return
+                }
+            }
+        }
+        .EditName(t) => s.edit_search_name = t.clone()
+        .EditQuery(t) => s.edit_search_query = t.clone()
+        .SaveEdit => {
+            if s.editing_search == 0 { return }
+            let q = trim_limit(s.edit_search_query, MAX_SAVED_QUERY_LEN)
+            if q.is_empty() { return }
+            let name = trim_limit(s.edit_search_name, MAX_SAVED_QUERY_LEN)
+            for i in 0..s.saved_searches.len() {
+                if s.saved_searches[i].id == s.editing_search {
+                    s.saved_searches[i].name = name
+                    s.saved_searches[i].query = q
+                    break
+                }
+            }
+            s.saved_searches = tidy_saved_searches(s.saved_searches)
+            s.editing_search = 0
+            mark_searches_dirty(mut s)
+        }
+        .CancelEdit => s.editing_search = 0
+        .NewQuery(t) => s.new_search_query = t.clone()
+        .AddNew => {
+            let q = trim_limit(s.new_search_query, MAX_SAVED_QUERY_LEN)
+            if q.is_empty() { return }
+            if s.saved_searches.len() >= MAX_SAVED_SEARCHES {
+                s.core.toast = "Saved searches limit reached ($MAX_SAVED_SEARCHES)"
+                return
+            }
+            let item = SavedSearch { id: next_search_id(s.saved_searches), name: "", query: q, side: "youtube" }
+            for x in s.saved_searches { if same_search(x, item) { s.new_search_query = ""; return } }
+            s.saved_searches.push(item)
+            s.new_search_query = ""
+            mark_searches_dirty(mut s)
+        }
+    }
+}

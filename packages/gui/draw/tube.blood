@@ -86,12 +86,21 @@ priv fn draw_invite(mut v: ui.View<Msg>, look: Covers) {
     }
 }
 
+priv fn State.saved_search_entry(s: State, i: u64) -> Option<Entry> {
+    let list = tube_saved_searches(s)
+    if i >= list.len() { return .None }
+    let item = list[i]
+    let on = s.tube.here.spot.kind == .Found && std.text.lower(s.tube.here.spot.id) == std.text.lower(item.query) && sift_to_labels(s.tube.here.sift) == item.filters && s.tube.here.sift.popular == item.popular
+    .Some(Entry { key: "ss${item.id}", sign: "pin", label: item.display_name(), on, msg: .Saved(.Open(item.id)) })
+}
+
 priv fn State.row_entry(s: State, row: GuideRow) -> Option<Entry> {
     match row {
         .First(i) => .Some(s.guide_first()[i].clone())
         .List(i) => .Some(s.list_entry(i))
         .Channel(i) => .Some(s.channel_entry(i))
         .Topic(i) => .Some(s.guide_topics()[i].clone())
+        .SavedSearch(i) => s.saved_search_entry(i)
         _ => .None
     }
 }

@@ -32,6 +32,7 @@ static BOOL check_enabled(uint32_t kind, BymMenuFacts f) {
         case BYM_MENU_DOWNLOAD: return (f.enabled & BYM_E_DOWNLOAD) != 0;
         case BYM_MENU_DOWNLOAD_PAGE: return (f.enabled & BYM_E_DOWNLOAD_PAGE) != 0;
         case BYM_MENU_COPY_LINK: return (f.enabled & BYM_E_COPY_LINK) != 0;
+        case BYM_MENU_SAVE_SEARCH: return (f.enabled & BYM_E_SAVE_SEARCH) != 0;
         case BYM_MENU_THEATRE: return (f.enabled & BYM_E_THEATRE) != 0;
         case BYM_MENU_NOW_PLAYING: return (f.enabled & BYM_E_NOW_PLAYING) != 0;
         case BYM_MENU_QUEUE: return (f.enabled & BYM_E_QUEUE) != 0;
@@ -70,6 +71,7 @@ static BOOL check_state(uint32_t kind, uint32_t arg, BymMenuFacts f) {
         case BYM_MENU_VIDEO_MUSIC: return (f.checked & BYM_C_VIDEO_MUSIC) != 0;
         case BYM_MENU_LIKE: return (f.checked & BYM_C_LIKE) != 0;
         case BYM_MENU_SUBSCRIBE: return (f.checked & BYM_C_SUBSCRIBE) != 0;
+        case BYM_MENU_SAVE_SEARCH: return (f.checked & BYM_C_SAVE_SEARCH) != 0;
         case BYM_MENU_SPEED: return f.speed == arg;
         case BYM_MENU_QUALITY: return f.quality == arg;
         default: return NO;
@@ -251,6 +253,7 @@ static void install_menus(void) {
     if (edit_menu) {
         [edit_menu addItem:[NSMenuItem separatorItem]];
         [edit_menu addItem:make_item(@"Copy Video Link", @"C", NSEventModifierFlagCommand | NSEventModifierFlagShift, BYM_MENU_COPY_LINK, 0)];
+        [edit_menu addItem:make_item(@"Save Search", @"s", NSEventModifierFlagCommand | NSEventModifierFlagOption, BYM_MENU_SAVE_SEARCH, 0)];
     }
 
     NSMenu *view_menu = find_submenu(bar, @"View");

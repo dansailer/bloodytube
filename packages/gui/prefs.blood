@@ -101,7 +101,7 @@ priv fn keep_private(path: str, mode: u32) needs { std.sys.Fs } {
 pub fn keep_config_private(dir: str) needs { std.sys.Fs } {
     if dir.is_empty() { return }
     keep_private(dir, 0o700u32)
-    for name in ["settings.json", "state.json", "library.json", "library.lock", "youtube.json", "downloads.json"] {
+    for name in ["settings.json", "searches.json", "state.json", "library.json", "library.lock", "youtube.json", "downloads.json"] {
         keep_private("$dir/$name", 0o600u32)
     }
     let saved = "$dir/saved"

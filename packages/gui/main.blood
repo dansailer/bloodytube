@@ -51,6 +51,7 @@ priv fn run_live() -> u8 needs { ui.WindowHost, ui.MacUnsafeHost, video.Chip, st
     let s = State { core: core.State.load_dir(dir) }
     s.core.drawer = .Hidden
     load_prefs(mut s, dir)
+    load_saved_searches(mut s, dir)
     keep_config_private(dir)
     s.tube.load(dir)
     s.load_saves(dir)
